@@ -55,8 +55,8 @@
   // pre-commit hook も Renovate で更新（manager はデフォルト無効なので明示的に有効化）
   "pre-commit": { enabled: true },
   // mise.toml のツールも Renovate で更新する。
-  // mise.lock のチェックサムは、Renovate が mise lock を MISE_SAFE=1 で実行して作り直す想定 (Renovate 側の mise が 2026.7.12 以降の場合)。
-  // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail するので、そのときは lock の再生成手段を別に用意する。
+  // mise.lock のチェックサムは、Renovate が同じ PR の中で mise lock を MISE_SAFE=1 で実行して作り直す (Renovate 側の mise が 2026.7.12 以降の場合)。
+  // 作り直した mise.lock が正しいかは pr-validation.yml の mise-lock ジョブが確かめる。
   // CI の mise 本体 (jdx/mise-action の version: 入力) も github-actions manager が jdx/mise として追従する。
   // mise を上げる PR では lockfile の形式が変わりうるので、mise-lock ジョブが fail したら新しい mise で mise.lock を作り直す。
   mise: { enabled: true },
