@@ -59,7 +59,7 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 
 - **依存更新（`renovate.json5`）**：cooldown（`minimumReleaseAge: 7d` + `internalChecksFilter: strict`、major は 14d）／ `pinDigests` で Actions と hook を SHA 維持 ／ `automerge: false`（人がレビュー）／ 脆弱性のみ cooldown なしで早期取り込み。
 - **Renovate は Mend ホスト型 App 前提**。`GITHUB_TOKEN` の self-hosted だと Renovate PR が CI を発火しない。
-- **依存更新 PR ≒ 安全**：CI は依存の install/build/test をしない（hook と mise は CI 非実行）。実行され得るのは `uses:` の Action のみで、cooldown、最小権限、secret なしで緩和済み。アプリコードを足して CI で依存を実行し始めたら別途要対策。
+- **依存更新 PR ≒ 安全**：CI は依存の install/build/test をしない（hook は CI 非実行。mise で入れるのは `mise.lock` で固定した監査ツールのみ）。実行され得るのは `uses:` の Action のみで、cooldown、最小権限、secret なしで緩和済み。アプリコードを足して CI で依存を実行し始めたら別途要対策。
 
 ### 依存の監査（cargo-deny / trivy / pnpm audit）
 
@@ -67,10 +67,11 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 
 - **Rust 依存の監査（cargo-deny）**：`Audit Rust deps (cargo-deny)` ジョブ（固定版を checksum 検証して実行）＋ pre-commit hook。`deny.toml` の advisories（RUSTSEC・unmaintained・yanked）／ licenses（permissive のみ allowlist）／ bans（複数版・wildcard）／ sources（crates.io のみ）を検査する。**`cargo metadata` のみ**を使い build script を走らせない。
 - **ファイルシステムスキャン（trivy）**：`Scan filesystem (trivy)` ジョブ（固定版を checksum 検証 → `trivy fs --scanners vuln,misconfig .`）＋ pre-commit hook。lockfile / 設定ファイルの**静的スキャン**（`trivy image` ではないのでイメージのビルド・実行は不要）。
-- **npm 依存の監査（pnpm audit）**：`Audit npm deps (pnpm audit)` ジョブ。pnpm は他の監査ツールと同じく aqua 管理（`aqua.yaml` + `aqua-checksums.json` で version と checksum を固定。corepack は使わない＝PR の `packageManager` に CI 実行の pnpm を差し替えさせない）、`examples/docker-node` で `pnpm audit --audit-level high`。**install せず** lockfile を読んで registry の advisory API を問い合わせるだけ。
+- **npm 依存の監査（pnpm audit）**：`Audit npm deps (pnpm audit)` ジョブ。pnpm は他の監査ツールと同じく mise 管理（`mise.toml` + `mise.lock` で version と checksum を固定。corepack は使わない＝PR の `packageManager` に CI 実行の pnpm を差し替えさせない）、`examples/docker-node` で `pnpm audit --audit-level high`。**install せず** lockfile を読んで registry の advisory API を問い合わせるだけ。
 - **npm 側と Rust 側は守りの置き場所が違う（意図的な非対称）**：`pnpm audit` は**脆弱性（advisory）監査のみ**で、cargo-deny の licenses / bans 相当は持たない。npm 側の広い守りは代わりに**install 時**の `examples/docker-node/pnpm-workspace.yaml` に置いている（cooldown=`minimumReleaseAge`／非標準サブ依存ブロック=`blockExoticSubdeps`（sources 相当を部分カバー）／postinstall 等ライフサイクルスクリプトのブロック=`allowBuilds:{}`／lockfile 整合の fail-closed 検証=`verifyDepsBeforeRun:error`）。一方 Rust 側は cargo がライフサイクルスクリプトの概念が弱く install 時ハードニングが薄いぶん、**audit 時**の `deny.toml` で licenses（許可ライセンス外を CI fail）／ bans（複数版・wildcard）を強制する。結果として **npm 側にはライセンス強制と重複版 bans が無い**（必要なら license-checker 系の CI ステップや `pnpm dedupe --check` を足せる）。`vulnerabilities` は両者で対等。
-- ghalint / gitleaks / cargo-deny / trivy / pnpm の 5 監査ツールと、ローカル開発用の prek / pinact を含めた計 7 ツールを aqua で version と checksum を統一管理する（`aqua.yaml` + `aqua-checksums.json` が唯一の SoT）。CI は `aquaproj/aqua-installer` で aqua 自身を SHA pin した上で `aqua install` → `aqua exec -- <tool>` する。Renovate の `aqua-renovate-config` preset が version 追従、`aquaproj/update-checksum-action` が checksum 再生成を担うため、手動 sha256 更新は発生しない。**hadolint は aqua の対象外**：CI は `hadolint/hadolint-action`（SHA pin）、ローカルは `.pre-commit-config.yaml` の remote hook（`rev` SHA pin）で取得・実行する。aqua に載せると 2 経路で管理が分裂するため意図的に除外する。
-- **pnpm の二重化（packageManager と aqua.yaml）**: pnpm は CI 監査用 (`aqua.yaml`) と Node example 自身のパッケージマネージャ宣言 (`examples/docker-node/package.json` の `packageManager`) の 2 系統に残る (別 consumer なので両方必要)。両者のドリフトは `scripts/check-pnpm-aqua-sync.sh` (CI ジョブ `pnpm-aqua-sync` + pre-commit hook) で検出して fail させる。
+- ghalint / gitleaks / cargo-deny / trivy / pnpm の 5 監査ツールと、ローカル開発用の prek / pinact を含めた計 7 ツールを mise で version と checksum を統一管理する（`mise.toml` + `mise.lock` が唯一の SoT）。backend は mise の aqua backend に統一し、asset 名とチェックサムの取得元として aqua registry の定義を使う（aqua CLI は使わない）。CI は `jdx/mise-action` で mise 自身を入れ（action は SHA pin、mise の版は `version:` で固定、バイナリは action が署名付きチェックサムで検証）、`mise install --locked` でツールを入れる。Renovate の mise manager が version 追従と `mise.lock` の再生成（`MISE_SAFE=1` の `mise lock`）を担うため、手動 sha256 更新は発生しない。**hadolint は mise の対象外**：CI は `hadolint/hadolint-action`（SHA pin）、ローカルは `.pre-commit-config.yaml` の remote hook（`rev` SHA pin）で取得・実行する。mise に載せると 2 経路で管理が分裂するため意図的に除外する。
+- **aqua をやめた経緯**：以前は mise を aqua の bootstrap にだけ使い、7 ツールは aqua（`aqua.yaml` + `aqua-checksums.json`）で管理していた。当時の mise は、Renovate PR で `mise.lock` のチェックサムを再生成できず、aqua backend のチェックサムを `mise.lock` に記録せず、trivy の不規則な asset 名を linux-x64 と macos-arm64 の両方で扱えなかったため。mise 2026.11 系でこれらが解消されたので、2 段構成をやめて mise に一本化した。
+- **pnpm の二重化（packageManager と mise.toml）**: pnpm は CI 監査用 (`mise.toml`) と Node example 自身のパッケージマネージャ宣言 (`examples/docker-node/package.json` の `packageManager`) の 2 系統に残る (別 consumer なので両方必要)。両者のドリフトは `scripts/check-pnpm-mise-sync.sh` (CI ジョブ `pnpm-mise-sync` + pre-commit hook) で検出して fail させる。
 
 ### CI ワークフローのハードニング
 
@@ -80,24 +81,23 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 
 ### 外部依存の SHA と checksum 固定（4 経路）
 
-- **外部依存の SHA と checksum の固定を CI で強制**（5 経路すべて）：
+- **外部依存の SHA と checksum の固定を CI で強制**（4 経路すべて）：
 
   | 経路 | pin する | 強制（CI ジョブ） |
   |---|---|---|
   | GitHub Actions (`uses:`) | pinact / Renovate(`pinGitHubActionDigests`) | `pin-actions`（pinact-action `fix:false`） |
   | pre-commit hook (`rev`) | 手動 / Renovate | `pin-hooks`（`rev` が 40 桁 SHA か検証） |
-  | aqua 管理 CLI ツール | `aqua-checksums.json`（`aqua update-checksum` で生成） | `aqua-checksums`（aqua v2 に `--check` は無いため `aqua update-checksum -prune` 後 `git diff --exit-code aqua-checksums.json` で aqua.yaml との整合と未使用 checksum を検出）／security-audit の各 job は base-branch overlay で信頼済み aqua 設定を実行 |
-  | aqua 自身の bootstrap | `mise lock` → `mise.lock`（aqua 1 エントリのみ） | （CI では aqua-installer で別経路 pin。ローカルは `mise install` の locked 検証） |
+  | mise 管理 CLI ツール | `mise lock --platform linux-x64,macos-arm64` → `mise.lock` | `mise-lock`（`MISE_SAFE=1 mise lock --check` で mise.toml との整合を検出）／security-audit の各 job は信頼済み base の mise 設定でツールを入れる |
   | Docker ベースイメージ (`FROM`) | Renovate(`docker:pinDigests`) | `docker`（全 `FROM` が `@sha256:` か検証 + hadolint(recursive) + compose 構文） |
 
   検査ロジックは `scripts/check-*.sh` に集約し、CI と prek hook が同じ実装を共有する（挙動差や修正漏れの防止）。
-- **`aqua install` は CI でも実行する**：手動 `curl` + `sha256sum -c` の置換として `aquaproj/aqua-installer` で aqua 自身を SHA pin した上で `aqua install` → `aqua exec -- <tool>` する。aqua はパッケージ取得とハッシュ検証のみを行い、パッケージ固有の installer スクリプトは実行しない（`require_checksum: true` で fail-closed）。
-- **base-branch config overlay（ハードニング）**：`pull_request` イベントの aqua-exec ジョブは PR head ではなく信頼済み base branch の `aqua.yaml` / `aqua-checksums.json` を使う。これにより PR が自分の CI でツールを攻撃者バイナリに差し替える経路を断つ。`push: main` では base==実行 ref なので overlay は no-op になり、ツール bump の post-merge 実機検証として機能する。
-- **trust model（正直版・必ず読む）**：`pull_request` の CI は **PR head の workflow / local action 定義で走る**。overlay/guard step を含む `security-audit.yml` 自体も PR が改変できるため、**PR run は advisory** と位置付ける。advisory でも価値は残る—secret 不付与・`GITHUB_TOKEN` は read-only・public source のみで blast radius を限定する。merge は **CODEOWNERS（`aqua.yaml` / `aqua-checksums.json` / `.github/workflows/` / `.github/actions/`） + branch protection の "Require review from Code Owners"** が authoritative なゲート。`push: main` の run は base==実行 ref（信頼済み main）で走り overlay も no-op になるため、ツール bump の **authoritative な post-merge 検証**を担う。
-- **overlay/installer を local composite action に括り出さない理由**：overlay は『PR head の aqua 設定を信用しない』ためのもの。そのロジックを PR head から `uses:` で読まれる local action に置くと、PR がその action ファイルを書換えるだけで overlay を no-op 化できる（trust boundary が壊れる）。よって `security-audit.yml` の 5 ジョブに inline で重複させ、同期コメントで保守する。
-- **`CODEOWNERS` で aqua 設定 / CI workflow / local action 変更を maintainer レビュー必須に**：`aqua.yaml` / `aqua-checksums.json` / `.github/workflows/` / `.github/actions/` を `.github/CODEOWNERS` 対象にする。default branch の branch protection で "Require review from Code Owners" を ON にしないと無効になる点に注意（hard 条件）。
-- **mise の lockfile（bootstrap 専用）**：`mise.toml` は aqua バイナリ 1 本のみを宣言し、`lockfile=true` / `locked=true` で `mise.lock` の checksum 検証を維持する。CLI ツールの実体は `aqua.yaml` + `aqua-checksums.json` に集約済み。
-- **aqua 自身のバージョン更新は手動同期**：aqua のバージョン番号は `mise.toml` (`aqua = "x.y.z"`) と各 workflow の `aqua-installer` step (`aqua_version: vx.y.z`) の 2 箇所に存在する。aqua-renovate-config は `aqua.yaml` の packages を追従する preset で、aqua バイナリ自身の版には触らない。よって aqua のメジャー/マイナー bump は両所を手動で揃える運用（`mise install` でローカル整合 → CI でも同じ版が使えるよう workflow を一括置換）。
+- **`mise install` は CI でも実行する**：手動 `curl` + `sha256sum -c` の置換として `jdx/mise-action` で mise 自身を入れた上で `mise install --locked <tool>` する。`mise.toml` の `locked = true` により、`mise.lock` に URL とチェックサムの無いツールはインストールを失敗させる（fail-closed）。
+- **trusted mise config（ハードニング）**：security-audit の各ジョブは、信頼済みの mise 設定（`pull_request` では base branch、`push: main` では HEAD の `mise.toml` / `mise.lock`）を workspace の外（`$RUNNER_TEMP/mise-trusted`）に取り出し、`mise -C` でそこを起点にツールを入れる。PR head の `mise.toml` / `mise.lock` に加え、`.mise.toml` や `.config/mise.toml` のような別名の設定ファイルも読まれないため、PR が自分の CI でツールを攻撃者バイナリに差し替えたり、mise の設定経由でコードを実行させたりする経路を断つ。`push: main` では信頼済み main の設定を使うので、ツール bump の post-merge 実機検証として機能する。
+- **mise-lock ジョブは PR head の設定を `MISE_SAFE=1` で検証する**：safe mode の mise は、project 設定の `exec()` テンプレート、hooks、tasks、`_.source` を拒否し、`[env]` と `[settings]` を無視する。lock の検証はチェックサムを HTTP で解決するだけでツールを実行しないので、PR head の設定をそのまま検証してよい。
+- **trust model（正直版・必ず読む）**：`pull_request` の CI は **PR head の workflow / local action 定義で走る**。trusted config / guard step を含む `security-audit.yml` 自体も PR が改変できるため、**PR run は advisory** と位置付ける。advisory でも価値は残る—secret 不付与・`GITHUB_TOKEN` は read-only・public source のみで blast radius を限定する。merge は **CODEOWNERS（`mise.toml` / `mise.lock` / `.github/workflows/` / `.github/actions/`） + branch protection の "Require review from Code Owners"** が authoritative なゲート。`push: main` の run は信頼済み main で走るため、ツール bump の **authoritative な post-merge 検証**を担う。
+- **trusted config の取り出しを local composite action に括り出さない理由**：この step は『PR head の mise 設定を信用しない』ためのもの。そのロジックを PR head から `uses:` で読まれる local action に置くと、PR がその action ファイルを書換えるだけで取り出しを no-op 化できる（trust boundary が壊れる）。よって `security-audit.yml` の 5 ジョブに inline で重複させ、同期コメントで保守する。
+- **`CODEOWNERS` で mise 設定 / CI workflow / local action 変更を maintainer レビュー必須に**：`mise.toml` / `mise.lock` / `.github/workflows/` / `.github/actions/` を `.github/CODEOWNERS` 対象にする。default branch の branch protection で "Require review from Code Owners" を ON にしないと無効になる点に注意（hard 条件）。
+- **mise 自身のバージョン更新は手動同期**：CI で使う mise のバージョンは、`security-audit.yml` の 5 ジョブと `pr-validation.yml` の `mise-lock` ジョブにある `jdx/mise-action` の `version:` に書く。Renovate の mise manager は `mise.toml` のツールを追従するもので、`version:` 入力には触らない。よって mise の bump は 6 箇所を手で揃える。Renovate が `mise.lock` を再生成するには mise 2026.7.12 以降が要る。
 
 ### 手動での補強（推奨）
 
@@ -121,16 +121,14 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 | `release-please-config.json` | Release Please の設定（release-type / changelog-sections）。テンプレートでは `simple`、利用先で `node` / `python` / `rust` 等に差し替える |
 | `.release-please-manifest.json` | 現在バージョンの記録。Release Please が release PR で自動更新 |
 | `.github/workflows/release.yml` | push:main で Release Please を実行し release PR を管理。release 作成後に publish job を起動 |
-| `.github/workflows/pr-validation.yml` | PR の必須チェック（PR title / Actions・hook の pin 検証 / aqua-checksums 整合 / pnpm-aqua-sync / Docker 検証）。aqua-exec を伴う 5 ジョブは `security-audit.yml` に分離。branch 名チェックは廃止済み |
-| `.github/workflows/security-audit.yml` | aqua-exec 5 ジョブ（gha-lint / gitleaks / cargo-deny / trivy / pnpm-audit）。`pull_request` では base-branch overlay でツール差し替えを防ぎ、`push: main` でも実行して bump の post-merge 検証を行う |
-| `.github/workflows/aqua-update-checksum.yml` | Renovate の aqua.yaml 更新 PR で `aqua-checksums.json` を自動再生成（actor=renovate[bot] + paths ガード） |
+| `.github/workflows/pr-validation.yml` | PR の必須チェック（PR title / Actions・hook の pin 検証 / mise.lock 整合 / pnpm-mise-sync / Docker 検証）。mise で入れたツールを実行する 5 ジョブは `security-audit.yml` に分離。branch 名チェックは廃止済み |
+| `.github/workflows/security-audit.yml` | ツール実行の 5 ジョブ（gha-lint / gitleaks / cargo-deny / trivy / pnpm-audit）。信頼済みの mise 設定でツールを入れてツール差し替えを防ぎ、`push: main` でも実行して bump の post-merge 検証を行う |
 | `renovate.json5` | 依存更新（cooldown + digest 固定） |
 | `commit-check.toml` | commit / branch の規則 |
 | `.pre-commit-config.yaml` | prek フック（commit-check + pinact、`rev` も SHA 固定） |
-| `mise.toml` / `mise.lock` | 開発者の手元で aqua バイナリを bootstrap する用途のみ（CLI ツール本体は `aqua.yaml` で管理） |
-| `aqua.yaml` / `aqua-checksums.json` | CI/ローカル共通の CLI ツール（prek / pinact / ghalint / gitleaks / cargo-deny / trivy / pnpm）の version・checksum 固定の唯一の SoT。hadolint は `.pre-commit-config.yaml` の remote hook (SHA-pinned rev) で取得し aqua には載せない |
-| `.github/CODEOWNERS` | `aqua.yaml` / `aqua-checksums.json` / `.github/workflows/` / `.github/actions/` を maintainer レビュー対象に（branch protection の "Require review from Code Owners" と併用。CI/provisioning と guard を変える PR を maintainer ゲートに通す） |
-| `scripts/check-*.sh` | CI と prek が共有する検査（hook rev / Docker digest / pnpm-aqua sync / vocab sync の静的検証） |
+| `mise.toml` / `mise.lock` | CI/ローカル共通の CLI ツール（prek / pinact / ghalint / gitleaks / cargo-deny / trivy / pnpm）の version・checksum 固定の唯一の SoT。hadolint は `.pre-commit-config.yaml` の remote hook (SHA-pinned rev) で取得し mise には載せない |
+| `.github/CODEOWNERS` | `mise.toml` / `mise.lock` / `.github/workflows/` / `.github/actions/` を maintainer レビュー対象に（branch protection の "Require review from Code Owners" と併用。CI/provisioning と guard を変える PR を maintainer ゲートに通す） |
+| `scripts/check-*.sh` | CI と prek が共有する検査（hook rev / Docker digest / pnpm-mise sync / vocab sync の静的検証） |
 | `examples/docker-node/` | サンプル（Node + pnpm + TypeScript。`pnpm-lock.yaml`・corepack `packageManager` 固定、`pnpm-workspace.yaml` で supply-chain 設定、multi-stage(tsc build) + digest 固定 Dockerfile + compose）。`docker` / `pnpm audit` ジョブの検証対象。README あり |
 | `examples/docker-rust/` | サンプル（Docker + Rust。`Cargo.lock` 固定、`cargo build --locked --frozen`、`deny.toml`(cargo-deny)、multi-stage(cargo fetch→offline build→distroless) + digest 固定 Dockerfile + compose）。`docker` / `cargo-deny` / `trivy` ジョブの検証対象。README あり |
 

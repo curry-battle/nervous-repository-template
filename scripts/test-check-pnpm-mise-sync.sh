@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# scripts/check-pnpm-aqua-sync.sh の最小テスト。
-# 一致時 pass / 不一致時 fail / パース失敗時 fail の 3 ケースを確認する。
+# scripts/check-pnpm-mise-sync.sh の最小テスト。
+# 一致時 pass / 不一致時 fail / パース失敗時 fail の 3 種類を確認する。
 # このリポには専用テストフレームワークが無いため shell の自己完結テストとして書く。
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
-TARGET="$SCRIPT_DIR/check-pnpm-aqua-sync.sh"
+TARGET="$SCRIPT_DIR/check-pnpm-mise-sync.sh"
 
 if [ ! -f "$TARGET" ]; then
   echo "::error::target script not found: $TARGET"
@@ -16,7 +16,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 mk_pkg() {
-  # $1: pnpm version (例: 11.6.0) — 空文字なら packageManager フィールドを出さない
+  # $1: pnpm version (例: 11.6.0)。空文字なら packageManager フィールドを出さない
   mkdir -p "$WORK/examples/docker-node"
   if [ -z "${1:-}" ]; then
     cat > "$WORK/examples/docker-node/package.json" <<'JSON'
@@ -38,33 +38,26 @@ JSON
   fi
 }
 
-mk_aqua() {
-  # $1: pnpm version (例: 11.6.0) — 空文字なら pnpm 行を出さない
+mk_mise() {
+  # $1: pnpm version (例: 11.6.0)。空文字なら pnpm 行を出さない
   if [ -z "${1:-}" ]; then
-    cat > "$WORK/aqua.yaml" <<'YAML'
----
-registries:
-  - type: standard
-    ref: v4.x.y
-packages:
-  - name: gitleaks/gitleaks@v8.30.1
-YAML
+    cat > "$WORK/mise.toml" <<'TOML'
+[tools]
+"aqua:gitleaks/gitleaks" = "8.30.1"
+TOML
   else
-    cat > "$WORK/aqua.yaml" <<YAML
----
-registries:
-  - type: standard
-    ref: v4.x.y
-packages:
-  - name: pnpm/pnpm@v$1
-YAML
+    cat > "$WORK/mise.toml" <<TOML
+[tools]
+"aqua:gitleaks/gitleaks" = "8.30.1"
+"aqua:pnpm/pnpm" = "$1"         # comment
+TOML
   fi
 }
 
 run_target() {
   # $1: expected exit code (0 = pass, 非 0 = fail)
   set +e
-  PKG_JSON="$WORK/examples/docker-node/package.json" AQUA_YAML="$WORK/aqua.yaml" \
+  PKG_JSON="$WORK/examples/docker-node/package.json" MISE_TOML="$WORK/mise.toml" \
     bash "$TARGET" > "$WORK/out" 2>&1
   rc=$?
   set -e
@@ -76,27 +69,27 @@ run_target() {
 }
 
 echo "--- case 1: matching versions should pass"
-mk_pkg "11.6.0"; mk_aqua "11.6.0"
+mk_pkg "11.6.0"; mk_mise "11.6.0"
 run_target 0
 
-echo "--- case 2: matching versions without v prefix in aqua.yaml should pass"
+echo "--- case 2: matching versions with v prefix and without backend prefix should pass"
 mk_pkg "11.6.0"
-cat > "$WORK/aqua.yaml" <<'YAML'
-packages:
-  - name: pnpm/pnpm@11.6.0
-YAML
+cat > "$WORK/mise.toml" <<'TOML'
+[tools]
+"pnpm/pnpm" = "v11.6.0"
+TOML
 run_target 0
 
 echo "--- case 3: mismatched versions should fail"
-mk_pkg "11.6.0"; mk_aqua "11.6.1"
+mk_pkg "11.6.0"; mk_mise "11.6.1"
 run_target 1
 
 echo "--- case 4: missing packageManager should fail (parse)"
-mk_pkg ""; mk_aqua "11.6.0"
+mk_pkg ""; mk_mise "11.6.0"
 run_target 1
 
-echo "--- case 5: missing pnpm in aqua.yaml should fail (parse)"
-mk_pkg "11.6.0"; mk_aqua ""
+echo "--- case 5: missing pnpm in mise.toml should fail (parse)"
+mk_pkg "11.6.0"; mk_mise ""
 run_target 1
 
 echo "all tests passed."

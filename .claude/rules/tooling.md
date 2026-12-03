@@ -1,23 +1,23 @@
-# Tooling: aqua / prek / lockfile
+# Tooling: mise / prek / lockfile
 
-## CLI ツールは aqua 経由で実行
+## CLI ツールは mise 経由で実行
 
-直接 `pinact` / `ghalint` / `gitleaks` / `cargo-deny` / `trivy` / `pnpm` を呼ばない。**`aqua exec -- <tool>` を経由**する。
+直接 `pinact` / `ghalint` / `gitleaks` / `cargo-deny` / `trivy` / `pnpm` を呼ばない。**`mise exec -- <tool>` を経由**する。
 
-理由: aqua が `aqua-checksums.json` で固定した version とバイナリ checksum を強制するため。直接呼ぶと PATH 上の別 version を踏みうる。
+理由: mise が `mise.lock` で固定した version とバイナリ checksum を強制するため（`mise.toml` の `locked = true`）。直接呼ぶと PATH 上の別 version を踏みうる。
 
 | 用途 | コマンド |
 |---|---|
-| Actions の SHA pin | `aqua exec -- pinact run` (`--check` で検証) |
-| Workflow lint | `aqua exec -- ghalint run` |
-| Secret スキャン | `aqua exec -- gitleaks dir .` |
-| Rust 依存監査 | `aqua exec -- cargo-deny check` |
-| FS 監査 | `aqua exec -- trivy fs --scanners vuln,misconfig` |
-| npm 依存監査 | `aqua exec -- pnpm audit --audit-level high` |
+| Actions の SHA pin | `mise exec -- pinact run` (`--check` で検証) |
+| Workflow lint | `mise exec -- ghalint run` |
+| Secret スキャン | `mise exec -- gitleaks dir .` |
+| Rust 依存監査 | `mise exec -- cargo-deny check` |
+| FS 監査 | `mise exec -- trivy fs --scanners vuln,misconfig` |
+| npm 依存監査 | `mise exec -- pnpm audit --audit-level high` |
 
 ### 例外: hadolint
 
-hadolint は aqua に載せていない（aqua registry に release-asset package が無い）。
+hadolint は mise に載せていない。pre-commit の remote hook と mise の 2 経路で同じツールを管理しないため。
 - CI: `hadolint/hadolint-action`（SHA pin 済み）
 - ローカル: `.pre-commit-config.yaml` の remote hook（rev を SHA pin）
 
@@ -28,12 +28,10 @@ hadolint は aqua に載せていない（aqua registry に release-asset packag
 
 | ファイル | 生成コマンド |
 |---|---|
-| `mise.lock` | `mise lock --platform linux-x64,macos-arm64` |
-| `aqua-checksums.json` | `aqua update-checksum`（`-prune` で未使用 entry も削除） |
+| `mise.lock` | `mise lock --platform linux-x64,macos-arm64`（検証は `mise lock --check --platform linux-x64,macos-arm64`） |
 | `pnpm-lock.yaml` | `corepack enable && pnpm install --lockfile-only` |
 | `Cargo.lock` | `cargo generate-lockfile` |
-| workflow の SHA | `aqua exec -- pinact run`（全 `uses:` を full SHA に書き換え） |
+| workflow の SHA | `mise exec -- pinact run`（全 `uses:` を full SHA に書き換え） |
 | Docker base image digest | `docker buildx imagetools inspect <image:tag>` で `@sha256:...` を取得して `FROM` に書く |
 
-`aqua-checksums.json` は id がパッケージ・version・asset・platform を符号化しているため、別環境からコピーすると壊れる（id が一致しない）。
-
+`mise lock` は lock 時に GitHub の artifact attestation（provenance）も検証する。Homebrew 版の mise は macOS で sigstore の TUF 取得に失敗することがある（jdx/mise#16409）。その場合は mise 公式のリリースバイナリで実行する。

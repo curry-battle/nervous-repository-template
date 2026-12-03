@@ -6,9 +6,9 @@
 
 - 参照は **ファイル単位**で示す（行番号は時間で陳腐化するので書かない）。実体は各ファイルを読むこと。
 - 設定の中身（type 語彙や cooldown 日数など）は**必ず AskUser で決めてから**書く。デフォルトを黙って流用しない。
-- lockfile（`mise.lock` / `pnpm-lock.yaml` / `aqua-checksums.json`）や action の SHA は**コピーせず対象環境で生成/解決し直す**（生成コマンドは各モジュール詳細に記載）。
-- **共有ファイルは丸ごとコピーしない**。`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `mise.toml` / `aqua.yaml` / `renovate.json5` は複数モジュールが同居する。選んだモジュールに対応する **job / hook / tool / 設定ブロックだけを抜き出して**マージする（各モジュール詳細の「抜き出すもの」を見る）。無関係な job を持ち込むと、未導入のスクリプトやツールを参照して壊れる。
-- **共通基盤（`foundation`）を最初に置く**。ローカルフック系は prek に、ツール固定系は aqua（CI/ローカル共通）に乗る（mise は aqua バイナリの bootstrap のみ）。基盤を用意してから各モジュールの hook / tool を足す。
+- lockfile（`mise.lock` / `pnpm-lock.yaml`）や action の SHA は**コピーせず対象環境で生成/解決し直す**（生成コマンドは各モジュール詳細に記載）。
+- **共有ファイルは丸ごとコピーしない**。`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `mise.toml` / `renovate.json5` は複数モジュールが同居する。選んだモジュールに対応する **job / hook / tool / 設定ブロックだけを抜き出して**マージする（各モジュール詳細の「抜き出すもの」を見る）。無関係な job を持ち込むと、未導入のスクリプトやツールを参照して壊れる。
+- **共通基盤（`foundation`）を最初に置く**。ローカルフック系は prek に、ツール固定系は mise（`mise.toml` + `mise.lock`、CI/ローカル共通）に乗る。基盤を用意してから各モジュールの hook / tool を足す。
 - 設計の背景は [design.md](./design.md) を参照。
 
 ---
@@ -21,7 +21,7 @@
 推奨プリセットを先頭に置く:
 
 - **開発フロー（コア・推奨）**: `conventional-commits` + `pr-title` + `release-please` + `vocab-self-test`
-- **セキュリティ・環境**: `actions-sha-pin` / `hook-rev-pin` / `aqua-checksum-pin` / `renovate` / `workflow-lint` / `secret-scan`
+- **セキュリティ・環境**: `actions-sha-pin` / `hook-rev-pin` / `mise-lock-pin` / `renovate` / `workflow-lint` / `secret-scan`
 - **セキュリティ・環境（Docker・任意）**: `docker-hardening`
 - **セキュリティ・環境（依存監査・任意）**: `dependency-audit`（example を使うなら `docker-hardening` と併用）
 - **リポ整備**: `repo-scaffolding`
@@ -56,14 +56,14 @@
 
 | 区分 | モジュール | 説明 | 依存 |
 |---|---|---|---|
-| 基盤 | [foundation](./adoption/foundation.md) | 共通基盤（prek + aqua、mise は aqua bootstrap 用） | なし |
+| 基盤 | [foundation](./adoption/foundation.md) | 共通基盤（prek + mise） | なし |
 | 開発フロー | [conventional-commits](./adoption/conventional-commits.md) | commit / branch の Conventional 強制 | `foundation` |
 | 開発フロー | [pr-title](./adoption/pr-title.md) | PR title の Conventional 強制 | type 語彙 |
 | 開発フロー | [release-please](./adoption/release-please.md) | リリース自動化 | `conventional-commits` / `pr-title`（語彙） |
 | 開発フロー | [vocab-self-test](./adoption/vocab-self-test.md) | type 語彙の自己テスト | `foundation` + `conventional-commits` / `pr-title` / `release-please` |
 | セキュリティ・環境 | [actions-sha-pin](./adoption/actions-sha-pin.md) | GitHub Actions の SHA 固定（pinact） | `foundation`（ローカル hook 利用時） |
 | セキュリティ・環境 | [hook-rev-pin](./adoption/hook-rev-pin.md) | pre-commit hook rev の SHA 固定 | `foundation`（`.pre-commit-config.yaml` が前提） |
-| セキュリティ・環境 | [aqua-checksum-pin](./adoption/aqua-checksum-pin.md) | aqua ツールの checksum 固定 | `foundation`（aqua） |
+| セキュリティ・環境 | [mise-lock-pin](./adoption/mise-lock-pin.md) | mise 管理ツールの checksum 固定（`mise.lock`） | `foundation`（mise） |
 | セキュリティ・環境 | [renovate](./adoption/renovate.md) | 依存更新（Renovate） | 更新対象が存在すること |
 | セキュリティ・環境 | [workflow-lint](./adoption/workflow-lint.md) | workflow セキュリティ lint（ghalint） | `foundation`、`actions-sha-pin` 推奨 |
 | セキュリティ・環境 | [secret-scan](./adoption/secret-scan.md) | secret スキャン（gitleaks） | `foundation` |
@@ -71,23 +71,23 @@
 | セキュリティ・環境 | [dependency-audit](./adoption/dependency-audit.md) | 依存監査（cargo-deny / trivy / pnpm audit） | `foundation`（prek hook 利用時）、`docker-hardening`（example を使うなら） |
 | リポ整備 | [repo-scaffolding](./adoption/repo-scaffolding.md) | issue/PR テンプレ・LICENSE・.gitignore | なし |
 
-> 基盤（`foundation`）：prek が `conventional-commits` / `actions-sha-pin` / `hook-rev-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` / `vocab-self-test` / `dependency-audit` のローカルフックを動かし、aqua が `actions-sha-pin` / `aqua-checksum-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` / `dependency-audit` の CLI を固定・checksum 検証する（CI もローカルも同じ `aqua.yaml`/`aqua-checksums.json` を参照）。mise は aqua バイナリ自身を bootstrap する用途のみ。最初に `.pre-commit-config.yaml` / `aqua.yaml` / `aqua-checksums.json` / `mise.toml` の土台を置き、各モジュールの hook / tool をそこへ足していく。CI だけで完結するモジュール（`pr-title` / `release-please` / `renovate`、および `actions-sha-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` を「CI ジョブのみ」で使う場合）は基盤なしでも動くが、ローカルフックを使うなら基盤が要る。
+> 基盤（`foundation`）：prek が `conventional-commits` / `actions-sha-pin` / `hook-rev-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` / `vocab-self-test` / `dependency-audit` のローカルフックを動かし、mise が prek 自身と `actions-sha-pin` / `mise-lock-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` / `dependency-audit` の CLI を固定・checksum 検証する（CI もローカルも同じ `mise.toml` / `mise.lock` を参照）。最初に `.pre-commit-config.yaml` / `mise.toml` / `mise.lock` の土台を置き、各モジュールの hook / tool をそこへ足していく。CI だけで完結するモジュール（`pr-title` / `release-please` / `renovate`、および `actions-sha-pin` / `workflow-lint` / `secret-scan` / `docker-hardening` を「CI ジョブのみ」で使う場合）は基盤なしでも動くが、ローカルフックを使うなら基盤が要る。
 
-> **抜き出し方の原則**：`pr-validation.yml` は job 単位（`pr-title` / `pin-actions` / `pin-hooks` / `aqua-checksums` / `pnpm-aqua-sync` / `docker`）、`security-audit.yml` は aqua-exec ジョブ単位（`gha-lint` / `gitleaks` / `cargo-deny` / `trivy` / `pnpm-audit`）で分離できる。選んだモジュールの job だけを対象リポの workflow にコピーする。`.pre-commit-config.yaml` は hook の `id` 単位、`aqua.yaml` は `packages[]` の行単位、`mise.toml` は `[tools]` の行単位、`renovate.json5` は manager / 設定ブロック単位で抜く。各 job / hook が参照する `scripts/check-*.sh` も同時に持ち込む。
+> **抜き出し方の原則**：`pr-validation.yml` は job 単位（`pr-title` / `pin-actions` / `pin-hooks` / `mise-lock` / `pnpm-mise-sync` / `docker`）、`security-audit.yml` は mise で入れたツールを実行するジョブ単位（`gha-lint` / `gitleaks` / `cargo-deny` / `trivy` / `pnpm-audit`）で分離できる。選んだモジュールの job だけを対象リポの workflow にコピーする。`.pre-commit-config.yaml` は hook の `id` 単位、`mise.toml` は `[tools]` の行単位、`renovate.json5` は manager / 設定ブロック単位で抜く。各 job / hook が参照する `scripts/check-*.sh` も同時に持ち込む。
 
 ---
 
 ## 既知の落とし穴チェックリスト（コピー時に必ず確認）
 
-- [ ] 共有ファイル（`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `aqua.yaml` / `mise.toml` / `renovate.json5`）から**選んだモジュールの job / hook / tool だけ**を抜いた（無関係な job を持ち込んでいない）
+- [ ] 共有ファイル（`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `mise.toml` / `renovate.json5`）から**選んだモジュールの job / hook / tool だけ**を抜いた（無関係な job を持ち込んでいない）
 - [ ] 各 job / hook が参照する `scripts/check-*.sh` を一緒に移植した
 - [ ] ローカルフック系を入れたなら基盤（`foundation`）を先に立てた
 - [ ] `workflow-lint` を入れたなら未 pin の action が残っていない（`actions-sha-pin` 済み）
 - [ ] PR テンプレに `BREAKING CHANGE:` の文字列を残していない（`repo-scaffolding` × `release-please`）
 - [ ] `release-please-config.json` の `release-type` をプロジェクト種別に合わせて設定した
 - [ ] `.release-please-manifest.json` の初期バージョンを設定した
-- [ ] `mise.lock` / `pnpm-lock.yaml` / `aqua-checksums.json` を**コピーせず生成**した
+- [ ] `mise.lock` / `pnpm-lock.yaml` を**コピーせず生成**した
 - [ ] action の SHA と base image digest を**対象環境で解決**した
-- [ ] `aqua-checksum-pin` の `aqua.yaml` に `require_checksum: true` を付けた／`.github/CODEOWNERS` を追加し default branch の "Require review from Code Owners" を ON にした／`security-audit.yml` のジョブに base-branch overlay step を入れ `push: main` でも実行した
+- [ ] `mise-lock-pin` の `mise.toml` に `[settings] lockfile = true` / `locked = true` を付けた／`.github/CODEOWNERS` を追加し default branch の "Require review from Code Owners" を ON にした／`security-audit.yml` のジョブに trusted config step を入れ `push: main` でも実行した
 - [ ] `prek install` に **`--hook-type pre-commit --hook-type commit-msg --hook-type pre-push`** を含めた（commit-check は commit-msg / pre-push、その他のローカルフックは pre-commit 既定）
 - [ ] type 語彙が `conventional-commits` / `pr-title` / `release-please` / `vocab-self-test` の参照箇所で一致（`vocab-self-test` の自己テストで担保）

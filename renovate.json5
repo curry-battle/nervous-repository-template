@@ -1,6 +1,6 @@
 {
   // Renovate 設定（Mend ホスト型 GitHub App で実行する前提）。
-  // 対象は 4 面: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml) / aqua(aqua.yaml)。
+  // 対象は 3 種類: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml + mise.lock)。
   // サプライチェーン攻撃を意識し「不変参照に固定」「公開直後は採用しない(cooldown)」を軸にする。
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
 
@@ -10,11 +10,6 @@
     "helpers:pinGitHubActionDigests",
     // Docker ベースイメージを digest 固定し続ける（dockerfile / docker-compose manager 対象）
     "docker:pinDigests",
-    // aqua manager / aqua-registry の version を Renovate に追従させる公式 preset。
-    // packages[*].version (name@version 形式) と、`# renovate: depName=...` annotation 付きの
-    // registries[].ref を検出する。registries[].ref には depName annotation を付ける必要がある
-    // (aqua.yaml 参照)。
-    "github>aquaproj/aqua-renovate-config#2.13.0",
   ],
 
   // Mend App を "All repositories" で入れると default が silent(=PR/Issue を作らない)になる。
@@ -50,7 +45,9 @@
 
   // pre-commit hook も Renovate で更新（manager はデフォルト無効なので明示的に有効化）
   "pre-commit": { enabled: true },
-  // mise ツール(aqua bootstrap)も Renovate で更新
+  // mise.toml のツールも Renovate で更新する。mise.lock のチェックサムは Renovate が
+  // mise lock を MISE_SAFE=1 で実行して作り直す (mise 2026.7.12 以降が必要)。
+  // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail する。
   mise: { enabled: true },
   // cargo manager は config:recommended で既定有効（無効化していない）。
   // examples/docker-rust/Cargo.lock は rangeStrategy:"pin" でそのまま pin 維持される。
@@ -71,16 +68,6 @@
       description: "GitHub Actions / pre-commit は不変参照(digest)で固定し続ける",
       matchManagers: ["github-actions", "pre-commit"],
       pinDigests: true,
-    },
-    {
-      description: "aqua packages は他の実行ツールと同じ cooldown を適用する",
-      matchManagers: ["aqua"],
-      minimumReleaseAge: "7 days",
-    },
-    {
-      description: "pnpm audit バイナリは packageManager と版同期 (check-pnpm-aqua-sync) が要るので cooldown を統一",
-      matchPackageNames: ["pnpm/pnpm"],
-      minimumReleaseAge: "7 days",
     },
   ],
 
