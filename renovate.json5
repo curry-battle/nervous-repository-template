@@ -12,6 +12,10 @@
     "docker:pinDigests",
   ],
 
+  // config:recommended の既定は examples/ 配下を対象外にするが、このテンプレートでは examples/ の依存
+  // (npm / cargo / Dockerfile の digest) も更新対象にするため、除外をビルド成果物だけに絞って上書きする。
+  ignorePaths: ["**/node_modules/**", "**/target/**"],
+
   // Mend App を "All repositories" で入れると default が silent(=PR/Issue を作らない)になる。
   // このリポは Renovate を能動運用する前提なので full に固定し、clone 先でも PR が出るようにする。
   mode: "full",
@@ -48,10 +52,9 @@
   // mise.toml のツールも Renovate で更新する。
   // mise.lock のチェックサムは、Renovate が mise lock を MISE_SAFE=1 で実行して作り直す想定 (Renovate 側の mise が 2026.7.12 以降の場合)。
   // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail するので、そのときは lock の再生成手段を別に用意する。
+  // CI の mise 本体 (jdx/mise-action の version: 入力) も github-actions manager が jdx/mise として追従する。
+  // mise を上げる PR では lockfile の形式が変わりうるので、mise-lock ジョブが fail したら新しい mise で mise.lock を作り直す。
   mise: { enabled: true },
-  // cargo manager は config:recommended で既定有効（無効化していない）。
-  // examples/docker-rust/Cargo.lock は rangeStrategy:"pin" でそのまま pin 維持される。
-  // 機能上の変更は不要なため、この方針を明示するコメントのみ。
 
   packageRules: [
     {
@@ -63,6 +66,11 @@
       description: "@types/node は runtime の Node メジャー(=22)に揃える。Node を上げる時にこの制約も更新する",
       matchPackageNames: ["@types/node"],
       allowedVersions: "<23",
+    },
+    {
+      description: "pnpm は mise.toml (CI の監査用) と examples/docker-node の packageManager を同じ PR で上げる。片方だけ上がると pnpm-mise-sync が fail するため",
+      matchDepNames: ["aqua:pnpm/pnpm", "pnpm"],
+      groupName: "pnpm",
     },
     {
       description: "GitHub Actions / pre-commit は不変参照(digest)で固定し続ける",
