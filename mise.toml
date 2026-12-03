@@ -1,13 +1,14 @@
-# CLI ツールのバージョンとチェックサムを固定する唯一の SoT。CI とローカル hook の双方がここから取得する。
-# hadolint はここに載せず、CI は hadolint/hadolint-action、ローカルは .pre-commit-config.yaml の
-# remote hook (rev SHA pin) で取得する。2 経路で同じツールを管理しないため。
+# CLI ツールのバージョンとチェックサムを固定する唯一の SoT。
+# CI とローカル hook の双方がここから取得する。
+# hadolint は 2 経路で同じツールを管理しないため、ここに載せず CI は hadolint-action、ローカルは pre-commit の remote hook で取得する。
 #
 # クイックスタート:
 #   mise install   # mise.lock のチェックサムで検証してインストール
 #   mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 #
-# backend は aqua に統一する。aqua CLI は使わず、asset 名とチェックサムの取得元として aqua registry の
-# 定義だけを使う。trivy のように OS ごとに asset 名が不規則なツールも registry 側が吸収する。
+# backend は aqua に統一する。
+# aqua CLI は使わず、asset 名とチェックサムの取得元として aqua registry の定義だけを使う。
+# trivy のように OS ごとに asset 名が不規則なツールも registry 側が吸収する。
 
 [tools]
 "aqua:j178/prek" = "0.4.4"                    # pre-commit 互換のフックランナー

@@ -45,8 +45,8 @@
 
   // pre-commit hook も Renovate で更新（manager はデフォルト無効なので明示的に有効化）
   "pre-commit": { enabled: true },
-  // mise.toml のツールも Renovate で更新する。mise.lock のチェックサムは Renovate が
-  // mise lock を MISE_SAFE=1 で実行して作り直す (mise 2026.7.12 以降が必要)。
+  // mise.toml のツールも Renovate で更新する。
+  // mise.lock のチェックサムは Renovate が mise lock を MISE_SAFE=1 で実行して作り直す (mise 2026.7.12 以降が必要)。
   // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail する。
   mise: { enabled: true },
   // cargo manager は config:recommended で既定有効（無効化していない）。

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # scripts/check-pnpm-mise-sync.sh の最小テスト。
-# 一致時 pass / 不一致時 fail / パース失敗時 fail の 3 種類を確認する。
+# 一致時 pass / 不一致時 fail / パース失敗時 fail を確認する。
+# パース失敗には、[tools] 以外のセクションにだけ値がある形と、受け付けない形 (inline table) を含める。
 # このリポには専用テストフレームワークが無いため shell の自己完結テストとして書く。
 set -euo pipefail
 
@@ -72,13 +73,16 @@ echo "--- case 1: matching versions should pass"
 mk_pkg "11.6.0"; mk_mise "11.6.0"
 run_target 0
 
-echo "--- case 2: matching versions with v prefix and without backend prefix should pass"
+echo "--- case 2: inline table under [tools] should fail even if another section matches"
 mk_pkg "11.6.0"
 cat > "$WORK/mise.toml" <<'TOML'
 [tools]
-"pnpm/pnpm" = "v11.6.0"
+"aqua:pnpm/pnpm" = { version = "11.6.1" }
+
+[vars]
+"aqua:pnpm/pnpm" = "11.6.0"
 TOML
-run_target 0
+run_target 1
 
 echo "--- case 3: mismatched versions should fail"
 mk_pkg "11.6.0"; mk_mise "11.6.1"
@@ -90,6 +94,17 @@ run_target 1
 
 echo "--- case 5: missing pnpm in mise.toml should fail (parse)"
 mk_pkg "11.6.0"; mk_mise ""
+run_target 1
+
+echo "--- case 6: pnpm only outside [tools] should fail (parse)"
+mk_pkg "11.6.0"
+cat > "$WORK/mise.toml" <<'TOML'
+[tools]
+"aqua:gitleaks/gitleaks" = "8.30.1"
+
+[vars]
+"aqua:pnpm/pnpm" = "11.6.0"
+TOML
 run_target 1
 
 echo "all tests passed."

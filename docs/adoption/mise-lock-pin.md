@@ -9,10 +9,8 @@
 - 生成: `mise lock --platform linux-x64,macos-arm64` で `mise.lock` を生成（**手書き禁止、別環境からのコピー禁止**）。`mise install` が通ることを確認。
 - 注意:
   - **`[settings] locked = true`** を必ず付ける（`mise.lock` に URL とチェックサムが無いツールの install を fail させる fail-closed）。初回は `mise.lock` が無いと `mise install` が失敗するため、生成手順は `foundation` の bootstrap 順序に従う。CODEOWNERS は default branch の branch protection で "Require review from Code Owners" を ON にしないと無効。mise で入れたツールを実行するジョブは `security-audit.yml` 側で trusted config step（信頼済みの `mise.toml` / `mise.lock` でツールを入れる）と push:main 検証を組む（`workflow-lint` / `secret-scan` / `dependency-audit` を入れるならセットで）。
-  - CI の mise 本体は `jdx/mise-action`（SHA pin、`version:` で mise の版を固定、`install: false` / `cache: false`）で入れる。`version:` は Renovate の追従対象外なので、上げるときは `mise-lock` ジョブと `security-audit.yml` の各ジョブを手で揃える。
-  - `mise.lock` の再生成は Renovate の mise manager が `mise.toml` の bump と同じ PR で行う（mise 2026.7.12 以降が必要）。checksum 更新用の別 workflow は不要。再生成されなかった場合は `mise-lock` ジョブが fail する。
-  - **required check 名の変更**: 旧 required check `Verify aqua checksums are current` / `Verify pnpm packageManager == aqua.yaml` が branch protection に残ったままだと、存在しない check 待ちで PR が永遠に merge 不能になる。移行と同じ PR で required check リストを `Verify mise.lock is current` / `Verify pnpm packageManager == mise.toml` に差し替え、旧 check を必ず外す。
-- 検証: `MISE_SAFE=1 mise lock --check --platform linux-x64,macos-arm64`（`mise.toml` と `mise.lock` の整合を検出。safe mode なので設定経由のコード実行やツールの実行はしない）／`mise install` が通ること
+  - CI の mise 本体は `jdx/mise-action`（SHA pin、`version:` で mise の版を固定、`install: false` / `cache: false` / `env: false` / `export_path: false` / `add_shims_to_path: false`）で入れ、checkout より前に置く（action が cwd で実行する `mise ls` / `mise env` に PR head の設定を読ませないため）。`mise-lock` ジョブはジョブ全体に `MISE_SAFE=1` を付ける。`version:` は Renovate の追従対象外なので、上げるときは `mise-lock` ジョブと `security-audit.yml` の各ジョブを手で揃える。
+  - `mise.lock` の再生成は Renovate の mise manager が `mise.toml` の bump と同じ PR で行う（mise 2026.7.12 以降が必要）。checksum 更新用の別 workflow は不要。再生成されなかった場合は `mise-lock` ジョブが fail する。- 検証: `MISE_SAFE=1 mise lock --check --platform linux-x64,macos-arm64`（`mise.toml` と `mise.lock` の整合を検出。safe mode なので設定経由のコード実行やツールの実行はしない）／`mise install` が通ること
 - GitHub 手動設定:
   - **（hard 条件）**: `.github/CODEOWNERS` を有効化するため、default branch の branch protection で **"Require review from Code Owners"** を ON にする。これが無いと CODEOWNERS は単なる通知になり、mise 設定改変の maintainer ゲートが機能しない。
   - **（任意・運用次第）**: `mise-lock` ジョブを `main` の Branch protection で required check 化

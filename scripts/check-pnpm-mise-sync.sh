@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # mise.toml の pnpm バージョンと examples/docker-node/package.json の packageManager が
-# 一致しているかを pure-shell (grep/sed) で検証する。
+# 一致しているかを pure-shell (sed/awk) で検証する。
 # - ランタイム (node) を Non-Goal にしているため、node 非依存で実装する。
 # - パース失敗 (どちらかが空) も fail させ、フォーマット変化で検査がすり抜けるのを防ぐ。
 # CI (pnpm-mise-sync ジョブ) とローカル prek hook の両方から呼ばれる。
@@ -12,12 +12,27 @@ MISE_TOML="${MISE_TOML:-mise.toml}"
 # "packageManager": "pnpm@11.6.0" → 11.6.0
 pkg_version=$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"pnpm@\([0-9][0-9.]*\)".*/\1/p' \
   "$PKG_JSON")
-# "aqua:pnpm/pnpm" = "11.6.0"   (backend 接頭辞と v は任意)  → 11.6.0
-mise_version=$(sed -n 's#^[[:space:]]*"\{0,1\}\(aqua:\)\{0,1\}pnpm/pnpm"\{0,1\}[[:space:]]*=[[:space:]]*"v\{0,1\}\([0-9][0-9.]*\)".*#\2#p' \
-  "$MISE_TOML")
+
+# [tools] セクション内の "aqua:pnpm/pnpm" = "11.6.0" → 11.6.0
+# TOML を完全には解析しないので、受け付ける形をこの 1 つに絞る。
+# 他セクションの同名キーは無視し、inline table など別の形や重複は空を返してパース失敗にする。
+mise_version=$(awk '
+  /^[[:space:]]*\[/ { in_tools = ($0 ~ /^[[:space:]]*\[tools\][[:space:]]*(#.*)?$/); next }
+  in_tools && /^[[:space:]]*"aqua:pnpm\/pnpm"[[:space:]]*=/ {
+    count++
+    if (match($0, /=[[:space:]]*"[0-9][0-9.]*"[[:space:]]*(#.*)?$/)) {
+      v = substr($0, RSTART, RLENGTH)
+      sub(/^=[[:space:]]*"/, "", v)
+      sub(/".*$/, "", v)
+    } else {
+      bad = 1
+    }
+  }
+  END { if (count == 1 && !bad) print v }
+' "$MISE_TOML")
 
 if [ -z "$pkg_version" ] || [ -z "$mise_version" ]; then
-  echo "::error::could not parse pnpm version (pkg='$pkg_version' mise='$mise_version')"
+  echo "::error::could not parse pnpm version (pkg='$pkg_version' mise='$mise_version'); mise.toml must have exactly one '\"aqua:pnpm/pnpm\" = \"x.y.z\"' line under [tools]"
   exit 1
 fi
 

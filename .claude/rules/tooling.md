@@ -15,6 +15,12 @@
 | FS 監査 | `mise exec -- trivy fs --scanners vuln,misconfig` |
 | npm 依存監査 | `mise exec -- pnpm audit --audit-level high` |
 
+### 例外: CI の security-audit.yml
+
+`security-audit.yml` の各ジョブは `mise exec` を使わず、信頼済みの mise 設定（`$RUNNER_TEMP/mise-trusted`）で入れたツールを直接実行する。
+workspace で `mise exec` すると PR head の `mise.toml` が読まれ、ツールの差し替えや設定経由のコード実行を許すため。
+`mise exec` に書き換えないこと。
+
 ### 例外: hadolint
 
 hadolint は mise に載せていない。pre-commit の remote hook と mise の 2 経路で同じツールを管理しないため。

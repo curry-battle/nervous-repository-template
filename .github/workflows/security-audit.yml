@@ -8,10 +8,10 @@ name: security-audit
 #
 # 注: pull_request の CI は構造上 PR が用意した workflow で動くため安全性に配慮する必要がある。
 #
-#   1. trusted config: 各ジョブは信頼済み base の mise.toml / mise.lock を workspace の外
-#      ($RUNNER_TEMP/mise-trusted) に取り出し、そこを起点にツールを入れる。PR head の
-#      mise.toml / mise.lock / .mise.toml 等は読まれないため、PR がツールを差し替えたり
-#      mise の設定経由でコードを実行させたりする経路を断つ。
+#   1. trusted config: 各ジョブは信頼済み base の mise.toml / mise.lock を workspace の外 ($RUNNER_TEMP/mise-trusted) に取り出し、mise -C でそこを起点にツールを入れる。
+#      jdx/mise-action は cwd で mise ls / mise env を実行するため、checkout より前に置き、env / PATH の書き出しも止める。
+#      これで PR head の mise.toml / .mise.toml 等はどの mise コマンドにも読まれず、PR がツールを差し替えたり mise の設定経由でコードを実行させたりする経路を断つ。
+#      入れたツールは mise exec を通さず直接実行する (workspace で mise exec すると PR head の設定が読まれる)。
 #   2. 影響範囲の限定: pull_request では secret が渡らず、GITHUB_TOKEN は
 #      read-only、runner は使い捨て。CI 乗っ取りの被害は runner 内に閉じる。
 #   3. CODEOWNERS + branch protection: .github/workflows / .github/actions /
@@ -23,7 +23,7 @@ name: security-audit
 # 書き換えて取り出しを無効化できるため (5 ジョブの inline 重複を許容)。
 #
 # mise 本体のバージョン (mise-action の version) は Renovate の追従対象外。
-# 上げるときは 5 ジョブと pr-validation.yml の mise-lock ジョブを揃えて手で更新する。
+# 上げるときはこのファイルの 5 ジョブと pr-validation.yml の mise-lock ジョブを揃えて手で更新する。
 
 on:
   pull_request:
@@ -43,15 +43,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
+      # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install: false
           cache: false
-      # trusted config step (5 ジョブで同期維持。冒頭「注:」参照)
+          env: false
+          export_path: false
+          add_shims_to_path: false
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -68,9 +71,10 @@ jobs:
           fi
           git show "$ref:mise.toml" > "$dir/mise.toml"
           git show "$ref:mise.lock" > "$dir/mise.lock"
-          mise trust "$dir/mise.toml"
+          mise -C "$dir" trust
           mise -C "$dir" install --locked "$TOOL"
-          dirname "$(mise -C "$dir" which "$BIN")" >> "$GITHUB_PATH"
+          bin_path=$(mise -C "$dir" which "$BIN")
+          dirname "$bin_path" >> "$GITHUB_PATH"
       - run: ghalint run
 
   # --- secret スキャン（gitleaks） --------------------------------------------
@@ -81,15 +85,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
+      # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install: false
           cache: false
-      # trusted config step (5 ジョブで同期維持。冒頭「注:」参照)
+          env: false
+          export_path: false
+          add_shims_to_path: false
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -106,9 +113,10 @@ jobs:
           fi
           git show "$ref:mise.toml" > "$dir/mise.toml"
           git show "$ref:mise.lock" > "$dir/mise.lock"
-          mise trust "$dir/mise.toml"
+          mise -C "$dir" trust
           mise -C "$dir" install --locked "$TOOL"
-          dirname "$(mise -C "$dir" which "$BIN")" >> "$GITHUB_PATH"
+          bin_path=$(mise -C "$dir" which "$BIN")
+          dirname "$bin_path" >> "$GITHUB_PATH"
       - run: gitleaks dir . --redact --no-banner
 
   # --- Rust 依存の監査（cargo-deny） ------------------------------------------
@@ -119,15 +127,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
+      # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install: false
           cache: false
-      # trusted config step (5 ジョブで同期維持。冒頭「注:」参照)
+          env: false
+          export_path: false
+          add_shims_to_path: false
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -144,9 +155,10 @@ jobs:
           fi
           git show "$ref:mise.toml" > "$dir/mise.toml"
           git show "$ref:mise.lock" > "$dir/mise.lock"
-          mise trust "$dir/mise.toml"
+          mise -C "$dir" trust
           mise -C "$dir" install --locked "$TOOL"
-          dirname "$(mise -C "$dir" which "$BIN")" >> "$GITHUB_PATH"
+          bin_path=$(mise -C "$dir" which "$BIN")
+          dirname "$bin_path" >> "$GITHUB_PATH"
       # --locked: コミット済み Cargo.lock がそのまま監査対象であることを保証する
       # --config: 明示して deny.toml の所在を固定する
       - run: cargo-deny --locked --manifest-path examples/docker-rust/Cargo.toml check --config examples/docker-rust/deny.toml
@@ -159,15 +171,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
+      # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install: false
           cache: false
-      # trusted config step (5 ジョブで同期維持。冒頭「注:」参照)
+          env: false
+          export_path: false
+          add_shims_to_path: false
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -184,9 +199,10 @@ jobs:
           fi
           git show "$ref:mise.toml" > "$dir/mise.toml"
           git show "$ref:mise.lock" > "$dir/mise.lock"
-          mise trust "$dir/mise.toml"
+          mise -C "$dir" trust
           mise -C "$dir" install --locked "$TOOL"
-          dirname "$(mise -C "$dir" which "$BIN")" >> "$GITHUB_PATH"
+          bin_path=$(mise -C "$dir" which "$BIN")
+          dirname "$bin_path" >> "$GITHUB_PATH"
       # --severity HIGH,CRITICAL: 低 severity の揺れで CI を落とさない（pnpm --audit-level high と揃える）
       - run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress .
 
@@ -199,15 +215,18 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
+      # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           version: 2026.11.14
           install: false
           cache: false
-      # trusted config step (5 ジョブで同期維持。冒頭「注:」参照)
+          env: false
+          export_path: false
+          add_shims_to_path: false
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -224,9 +243,10 @@ jobs:
           fi
           git show "$ref:mise.toml" > "$dir/mise.toml"
           git show "$ref:mise.lock" > "$dir/mise.lock"
-          mise trust "$dir/mise.toml"
+          mise -C "$dir" trust
           mise -C "$dir" install --locked "$TOOL"
-          dirname "$(mise -C "$dir" which "$BIN")" >> "$GITHUB_PATH"
+          bin_path=$(mise -C "$dir" which "$BIN")
+          dirname "$bin_path" >> "$GITHUB_PATH"
       - name: pnpm audit
         working-directory: examples/docker-node
         run: pnpm audit --audit-level high
