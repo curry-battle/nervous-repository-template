@@ -88,6 +88,12 @@
       matchManagers: ["github-actions", "pre-commit"],
       pinDigests: true,
     },
+    {
+      description: "jdx/mise-action の version: で指定する mise 本体 (依存名 jdx/mise) は digest で固定しない。Renovate がこの依存の digest として扱うのは jdx/mise-action の sha256: パラメータだけだが、このリポジトリではそれを指定していない。pinDigests を有効にすると digest を取得できず、Dependency Dashboard に警告が出続ける。mise 本体は jdx/mise-action が署名付きチェックサムで検証するので、sha256: は指定しない",
+      matchManagers: ["github-actions"],
+      matchDepNames: ["jdx/mise"],
+      pinDigests: false,
+    },
   ],
 
   // 脆弱性修正は cooldown を待たず取り込む（速度優先。"security" 名のリリースを早期採用するリスクは承知の上）
