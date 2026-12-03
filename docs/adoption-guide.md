@@ -88,6 +88,6 @@
 - [ ] `.release-please-manifest.json` の初期バージョンを設定した
 - [ ] `mise.lock` / `pnpm-lock.yaml` を**コピーせず生成**した
 - [ ] action の SHA と base image digest を**対象環境で解決**した
-- [ ] `mise-lock-pin` の `mise.toml` に `[settings] lockfile = true` / `locked = true` を付けた／`.github/CODEOWNERS` を追加し default branch の "Require review from Code Owners" を ON にした／`security-audit.yml` のジョブに trusted config step を入れ `push: main` でも実行した
+- [ ] `mise-lock-pin` の `mise.toml` に `[settings] lockfile = true` / `locked = true` を付けた／`.github/CODEOWNERS` を追加し default branch の "Require review from Code Owners" を ON にした／`security-audit.yml` と `mise-lock` ジョブで `jdx/mise-action` を checkout より前に置き、step の `env` に `MISE_TRUSTED_CONFIG_PATHS` を書いた／`security-audit.yml` のジョブに trusted config step を入れ `push: main` でも実行した
 - [ ] `prek install` に **`--hook-type pre-commit --hook-type commit-msg --hook-type pre-push`** を含めた（commit-check は commit-msg / pre-push、その他のローカルフックは pre-commit 既定）
 - [ ] type 語彙が `conventional-commits` / `pr-title` / `release-please` / `vocab-self-test` の参照箇所で一致（`vocab-self-test` の自己テストで担保）
