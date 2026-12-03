@@ -25,8 +25,8 @@ name: security-audit
 # trusted config の取り出しを local composite action 化しない理由: PR 側でその action を
 # 書き換えて取り出しを無効化できてしまうため (5 ジョブの inline 重複を許容)。
 #
-# mise 本体のバージョン (mise-action の version) は Renovate の追従対象外。
-# 上げるときはこのファイルの 5 ジョブと pr-validation.yml の mise-lock ジョブを揃えて手で更新する。
+# mise 本体のバージョン (mise-action の version) は Renovate が jdx/mise として追従する。
+# このファイルの 5 ジョブと pr-validation.yml の mise-lock ジョブは同じバージョンに揃えておく。
 
 on:
   pull_request:
