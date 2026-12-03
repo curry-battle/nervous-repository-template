@@ -10,6 +10,9 @@
     "helpers:pinGitHubActionDigests",
     // Docker ベースイメージを digest 固定し続ける（dockerfile / docker-compose manager 対象）
     "docker:pinDigests",
+    // Dockerfile の "# renovate: datasource=... depName=..." が付いた ARG/ENV *_VERSION に追従する
+    // (examples/docker-node の COREPACK_VERSION)
+    "customManagers:dockerfileVersions",
   ],
 
   // config:recommended の既定は examples/ 配下を対象外にするが、このテンプレートでは examples/ の依存
@@ -63,9 +66,15 @@
       minimumReleaseAge: "14 days",
     },
     {
-      description: "@types/node は runtime の Node メジャー(=22)に揃える。Node を上げる時にこの制約も更新する",
-      matchPackageNames: ["@types/node"],
-      allowedVersions: "<23",
+      description: "Node のメジャーバージョン更新では Dockerfile の node イメージ、@types/node、setup-node の node-version を同じ PR で更新する。package.json の engines はこの PR で手動で合わせる",
+      matchDepNames: ["node", "@types/node"],
+      matchUpdateTypes: ["major"],
+      groupName: "node major",
+    },
+    {
+      description: "engines は対応する Node の範囲 (>=26 など) を表すので、Renovate に固定値へ書き換えさせない。Node のメジャーバージョンを上げる PR で手動で更新する",
+      matchDepTypes: ["engines"],
+      enabled: false,
     },
     {
       description: "pnpm は mise.toml (CI の監査用) と examples/docker-node の packageManager を同じ PR で上げる。片方だけ上がると pnpm-mise-sync が fail するため",

@@ -127,7 +127,7 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 | `mise.toml` / `mise.lock` | CI/ローカル共通の CLI ツール（prek / pinact / ghalint / gitleaks / cargo-deny / trivy / pnpm）の version・checksum 固定の唯一の SoT。hadolint は `.pre-commit-config.yaml` の remote hook (SHA-pinned rev) で取得し mise には載せない |
 | `.github/CODEOWNERS` | `mise.toml` / `mise.lock` / `.github/workflows/` / `.github/actions/` を maintainer レビュー対象に（branch protection の "Require review from Code Owners" と併用。CI/provisioning と guard を変える PR を maintainer ゲートに通す） |
 | `scripts/check-*.sh` | CI と prek が共有する検査（hook rev / Docker digest / pnpm-mise sync / vocab sync の静的検証） |
-| `examples/docker-node/` | サンプル（Node + pnpm + TypeScript。`pnpm-lock.yaml`・corepack `packageManager` 固定、`pnpm-workspace.yaml` で supply-chain 設定、multi-stage(tsc build) + digest 固定 Dockerfile + compose）。`docker` / `pnpm audit` ジョブの検証対象。README あり |
+| `examples/docker-node/` | サンプル（Node + pnpm + TypeScript。`pnpm-lock.yaml`・`packageManager` 固定（Docker では `COREPACK_VERSION` で固定した corepack を npm からインストールして有効化）、`pnpm-workspace.yaml` で supply-chain 設定、multi-stage(tsc build) + digest 固定 Dockerfile + compose）。`docker` / `pnpm audit` ジョブの検証対象。README あり |
 | `examples/docker-rust/` | サンプル（Docker + Rust。`Cargo.lock` 固定、`cargo build --locked --frozen`、`deny.toml`(cargo-deny)、multi-stage(cargo fetch→offline build→distroless) + digest 固定 Dockerfile + compose）。`docker` / `cargo-deny` / `trivy` ジョブの検証対象。README あり |
 
 ## 参考

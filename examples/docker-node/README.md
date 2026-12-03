@@ -13,17 +13,19 @@
 | `pnpm-lock.yaml` | 依存の固定（integrity）。`--frozen-lockfile` で厳格インストール |
 | `pnpm-workspace.yaml` | pnpm のサプライチェーン設定（下記） |
 | `.npmrc` | レジストリを Takumi Guard（`https://npm.flatt.tech`）に向ける（悪性パッケージをレジストリ段でブロック）。トークンは env 経由・直書き禁止 |
-| `Dockerfile` | multi-stage（prod-deps + tsc build + runtime）/ digest 固定 / 非 root / healthcheck。`pnpm fetch` 前に `.npmrc` を COPY |
+| `Dockerfile` | multi-stage（prod-deps + tsc build + runtime）/ digest 固定 / 非 root / healthcheck。`pnpm fetch` 前に `.npmrc` を COPY。Node 25 以降の公式イメージには corepack が同梱されていないため、`COREPACK_VERSION` で固定した corepack を npm からインストールし、`packageManager` で指定された pnpm を有効化する |
 | `docker-compose.yml` | 上記をビルドして起動する最小構成 |
 
 ## 使い方
 
+Node 26 以降を使用します。
+pnpm はリポジトリ直下の `mise.toml` でバージョンを固定したものを使用します（`packageManager` と同じバージョンに保たれています）。
+
 ```bash
-corepack enable          # package.json の packageManager に従い pnpm を有効化
-pnpm install             # pnpm-lock.yaml に従って導入
-pnpm run typecheck       # 型チェック（tsc --noEmit）
-pnpm run build           # tsc で dist/ に出力
-pnpm start               # node dist/server.js（http://localhost:3000、/healthz）
+mise exec -- pnpm install         # pnpm-lock.yaml に従って導入
+mise exec -- pnpm run typecheck   # 型チェック（tsc --noEmit）
+mise exec -- pnpm run build       # tsc で dist/ に出力
+mise exec -- pnpm start           # node dist/server.js（http://localhost:3000、/healthz）
 
 # Docker（multi-stage で build まで実行）
 docker compose up --build
@@ -45,6 +47,6 @@ pnpm 11 の既定を踏まえつつ、意図を明示しています。
 - `hadolint`：Dockerfile lint
 - `pin-docker`：全 `FROM` が `@sha256:` で digest 固定か
 - `docker compose config`：compose 構文
-- Renovate（`docker:pinDigests` / npm manager）：base image digest と `pnpm-lock.yaml` / `packageManager` を更新
+- Renovate（`docker:pinDigests` / npm manager / `customManagers:dockerfileVersions`）：ベースイメージの digest、`pnpm-lock.yaml` / `packageManager`、Dockerfile の `COREPACK_VERSION` を更新
 
 詳細は [../../docs/design.md](../../docs/design.md) を参照。

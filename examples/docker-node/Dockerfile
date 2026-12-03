@@ -1,11 +1,14 @@
 # サンプル Dockerfile（pnpm + TypeScript / multi-stage / 実アプリに差し替える前提）。
 # ベースイメージは tag + full digest で固定（CI の pin-docker が強制 / Renovate が digest を更新）。
-FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS base
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-# package.json の packageManager に従い pnpm を有効化
-RUN corepack enable
+# Node 25 以降の公式イメージには corepack が同梱されていないため、バージョンを固定して npm からインストールする。
+# corepack は package.json の packageManager に指定した pnpm を、署名を検証してから有効化する。
+# renovate: datasource=npm depName=corepack
+ARG COREPACK_VERSION=0.36.0
+RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable
 WORKDIR /app
 
 # 本番依存だけを解決（runtime 用の node_modules）。store は BuildKit cache mount で共有。
