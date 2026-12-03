@@ -6,13 +6,17 @@
 # 導入:
 #   prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 # （pre-commit を使う場合も同じ id・stages でそのまま動く）
+#
+# remote hook の rev は full commit SHA にし、行末にタグを "# frozen: <tag>" の形で書く（prek auto-update --freeze が書き出す形と同じ）。
+# Renovate の pre-commit manager はこの形のときだけコメントのタグを現在のバージョンとして読み、SHA とタグをそろえて更新する。
+# "# <tag>" だと SHA をバージョンとして解釈できず、更新されない。
 
 repos:
   # Dockerfile linter (remote hook が rev SHA 固定で hadolint バイナリを取得＝docker 不要)
   # 注: hadolint は mise に載せず、CI は hadolint/hadolint-action、ローカルは
   # ここの remote hook で取得する経路に統一している (mise + remote hook の二重管理を避けるため)。
   - repo: https://github.com/hadolint/hadolint
-    rev: 57e1618d78fd469a92c1e584e8c9313024656623  # v2.14.0
+    rev: 57e1618d78fd469a92c1e584e8c9313024656623  # frozen: v2.14.0
     hooks:
       - id: hadolint
 
@@ -20,7 +24,7 @@ repos:
     # rev も full commit SHA で固定（タグ改ざん耐性のため）。
     # 更新は `prek auto-update --freeze`（pre-commit を使う場合は `autoupdate --freeze`。設定ファイルは共通）。
     # dependabot は pre-commit を未サポートなので自動更新対象外（Renovate なら可）。
-    rev: f02b8450cd051d69929fe4921b71722f82f0e28c  # v2.8.0
+    rev: f02b8450cd051d69929fe4921b71722f82f0e28c  # frozen: v2.8.0
     hooks:
       - id: check-message
         stages: [commit-msg]
