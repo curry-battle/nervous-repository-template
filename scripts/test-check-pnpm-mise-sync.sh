@@ -96,7 +96,24 @@ echo "--- case 5: missing pnpm in mise.toml should fail (parse)"
 mk_pkg "11.6.0"; mk_mise ""
 run_target 1
 
-echo "--- case 6: pnpm only outside [tools] should fail (parse)"
+echo "--- case 6: version inside a trailing comment should not be picked up"
+mk_pkg "11.6.0"
+cat > "$WORK/mise.toml" <<'TOML'
+[tools]
+"aqua:pnpm/pnpm" = { version = "11.6.1" } # previous = "11.6.0"
+TOML
+run_target 1
+
+echo "--- case 7: duplicate pnpm lines under [tools] should fail (parse)"
+mk_pkg "11.6.0"
+cat > "$WORK/mise.toml" <<'TOML'
+[tools]
+"aqua:pnpm/pnpm" = "11.6.0"
+"aqua:pnpm/pnpm" = "11.6.1"
+TOML
+run_target 1
+
+echo "--- case 8: pnpm only outside [tools] should fail (parse)"
 mk_pkg "11.6.0"
 cat > "$WORK/mise.toml" <<'TOML'
 [tools]

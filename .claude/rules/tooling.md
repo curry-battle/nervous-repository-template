@@ -34,8 +34,8 @@ hadolint は mise に載せていない。pre-commit の remote hook と mise �
 
 | ファイル | 生成コマンド |
 |---|---|
-| `mise.lock` | `mise lock --platform linux-x64,macos-arm64`（検証は `mise lock --check --platform linux-x64,macos-arm64`） |
-| `pnpm-lock.yaml` | `corepack enable && pnpm install --lockfile-only` |
+| `mise.lock` | `mise lock --platform linux-x64,macos-arm64`（既存エントリは引き継がれるので、作り直すときは先に `mise.lock` を消す） |
+| `pnpm-lock.yaml` | `mise exec -- pnpm install --lockfile-only`（`examples/docker-node` で実行） |
 | `Cargo.lock` | `cargo generate-lockfile` |
 | workflow の SHA | `mise exec -- pinact run`（全 `uses:` を full SHA に書き換え） |
 | Docker base image digest | `docker buildx imagetools inspect <image:tag>` で `@sha256:...` を取得して `FROM` に書く |

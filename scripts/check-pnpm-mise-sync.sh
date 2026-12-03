@@ -20,9 +20,10 @@ mise_version=$(awk '
   /^[[:space:]]*\[/ { in_tools = ($0 ~ /^[[:space:]]*\[tools\][[:space:]]*(#.*)?$/); next }
   in_tools && /^[[:space:]]*"aqua:pnpm\/pnpm"[[:space:]]*=/ {
     count++
-    if (match($0, /=[[:space:]]*"[0-9][0-9.]*"[[:space:]]*(#.*)?$/)) {
-      v = substr($0, RSTART, RLENGTH)
-      sub(/^=[[:space:]]*"/, "", v)
+    # 行頭のキーから行末までを一体で照合し、行末コメント内の = "x.y.z" を値として拾わない
+    if ($0 ~ /^[[:space:]]*"aqua:pnpm\/pnpm"[[:space:]]*=[[:space:]]*"[0-9][0-9.]*"[[:space:]]*(#.*)?$/) {
+      v = $0
+      sub(/^[^=]*=[[:space:]]*"/, "", v)
       sub(/".*$/, "", v)
     } else {
       bad = 1

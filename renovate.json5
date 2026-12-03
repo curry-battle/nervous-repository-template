@@ -1,6 +1,6 @@
 {
   // Renovate 設定（Mend ホスト型 GitHub App で実行する前提）。
-  // 対象は 3 種類: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml + mise.lock)。
+  // 対象: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml + mise.lock) / Docker digest / npm / cargo。
   // サプライチェーン攻撃を意識し「不変参照に固定」「公開直後は採用しない(cooldown)」を軸にする。
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
 
@@ -46,8 +46,8 @@
   // pre-commit hook も Renovate で更新（manager はデフォルト無効なので明示的に有効化）
   "pre-commit": { enabled: true },
   // mise.toml のツールも Renovate で更新する。
-  // mise.lock のチェックサムは Renovate が mise lock を MISE_SAFE=1 で実行して作り直す (mise 2026.7.12 以降が必要)。
-  // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail する。
+  // mise.lock のチェックサムは、Renovate が mise lock を MISE_SAFE=1 で実行して作り直す想定 (Renovate 側の mise が 2026.7.12 以降の場合)。
+  // 作り直されなかった場合は pr-validation.yml の mise-lock ジョブが fail するので、そのときは lock の再生成手段を別に用意する。
   mise: { enabled: true },
   // cargo manager は config:recommended で既定有効（無効化していない）。
   // examples/docker-rust/Cargo.lock は rangeStrategy:"pin" でそのまま pin 維持される。

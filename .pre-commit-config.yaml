@@ -78,7 +78,7 @@ repos:
       # ジョブが実データで失敗するので検知はそこで足りる。CI で毎 PR 走らせるほどでもないが、
       # 当該スクリプトを編集して push する前に手元で潰せる安全網として置く。
       - id: test-check-pnpm-mise-sync
-        name: test check-pnpm-mise-sync.sh (6 cases)
+        name: test check-pnpm-mise-sync.sh
         entry: bash scripts/test-check-pnpm-mise-sync.sh
         language: system
         files: ^scripts/(check|test-check)-pnpm-mise-sync\.sh$

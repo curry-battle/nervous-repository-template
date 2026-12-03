@@ -77,14 +77,17 @@ jobs:
           persist-credentials: false
       - run: bash scripts/check-hook-rev-sha.sh
 
-  # --- mise.lock が mise.toml と整合しているか検証 ------------------------------
-  # mise.toml の version を上げたが mise.lock を更新し忘れた PR を fail させる。
+  # --- mise.lock を作り直してコミット済みの内容と一致するか検証 ------------------
+  # mise.toml の version を上げたが mise.lock を更新し忘れた PR と、mise.lock の URL / checksum を書き換えた PR を fail させる。
+  # mise lock --check は version の整合しか見ず、エントリの URL / checksum が改ざんされていても通るため、作り直して diff を取る。
+  # 既存エントリは mise lock でも引き継がれるので、作り直す前に mise.lock を消す。
   # Renovate の PR で mise.lock が更新されなかった場合もここで検出する。
   #
   # security-audit.yml と違って trusted config は不要で、PR head の設定をそのまま検証する。
   # ジョブ全体を MISE_SAFE=1 で動かすため、PR の mise.toml に書かれた exec() / hooks / [env] 等はどの mise コマンドでも実行されない。
-  # mise lock はツールを実行せず、チェックサムの解決と来歴検証のためにダウンロードするだけである。
-  # jdx/mise-action は cwd で mise ls / mise env を実行するため、念のため checkout より前に置き、env / PATH の書き出しも止める。
+  # mise lock はツールを実行せず、チェックサムの解決と来歴検証のために配布ファイルをダウンロードするだけである。
+  # jdx/mise-action は cwd で mise ls / mise env を実行するため、checkout より前に置く。
+  # action は env: false でも MISE_TRUSTED_CONFIG_PATHS を後続 step に書き出すので、workspace を信頼済みにしないよう workspace の外を指定する。
   mise-lock:
     name: Verify mise.lock is current
     runs-on: ubuntu-latest
@@ -95,6 +98,8 @@ jobs:
       MISE_SAFE: "1"
     steps:
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -105,8 +110,16 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - name: Verify mise.lock is up to date
-        run: mise lock --check --platform linux-x64,macos-arm64
+      - name: Regenerate mise.lock and compare
+        env:
+          # 来歴検証で GitHub API を呼ぶため、未認証の rate limit で不定期に落ちないよう read-only token を渡す
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # PR が mise.lock を削除した場合、作り直した lock は未追跡になり git diff で検出できないため先に確かめる
+          git ls-files --error-unmatch mise.lock > /dev/null
+          rm mise.lock
+          mise lock --platform linux-x64,macos-arm64
+          git diff --exit-code -- mise.lock
 
   # --- pnpm の packageManager と mise.toml の version が一致しているか検証 -------
   # mise.toml と examples/docker-node/package.json の

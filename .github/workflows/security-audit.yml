@@ -10,8 +10,11 @@ name: security-audit
 #
 #   1. trusted config: 各ジョブは信頼済み base の mise.toml / mise.lock を workspace の外 ($RUNNER_TEMP/mise-trusted) に取り出し、mise -C でそこを起点にツールを入れる。
 #      jdx/mise-action は cwd で mise ls / mise env を実行するため、checkout より前に置き、env / PATH の書き出しも止める。
+#      action は env: false でも MISE_TRUSTED_CONFIG_PATHS (既定は workspace) を後続 step に書き出すので、step の env で workspace の外を指定して書き出しを止める。
 #      これで PR head の mise.toml / .mise.toml 等はどの mise コマンドにも読まれず、PR がツールを差し替えたり mise の設定経由でコードを実行させたりする経路を断つ。
-#      入れたツールは mise exec を通さず直接実行する (workspace で mise exec すると PR head の設定が読まれる)。
+#      入れたツールは mise exec を通さず直接実行する。
+#      後続 step で workspace を cwd にして mise を呼ばないこと (PR head の設定が読まれる)。
+#      MISE_GITHUB_TOKEN は来歴検証の GitHub API が未認証の rate limit で落ちないよう渡す read-only token。
 #   2. 影響範囲の限定: pull_request では secret が渡らず、GITHUB_TOKEN は
 #      read-only、runner は使い捨て。CI 乗っ取りの被害は runner 内に閉じる。
 #   3. CODEOWNERS + branch protection: .github/workflows / .github/actions /
@@ -45,6 +48,8 @@ jobs:
     steps:
       # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -58,6 +63,7 @@ jobs:
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           TOOL: aqua:suzuki-shunsuke/ghalint
           BIN: ghalint
         run: |
@@ -87,6 +93,8 @@ jobs:
     steps:
       # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -100,6 +108,7 @@ jobs:
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           TOOL: aqua:gitleaks/gitleaks
           BIN: gitleaks
         run: |
@@ -129,6 +138,8 @@ jobs:
     steps:
       # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -142,6 +153,7 @@ jobs:
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           TOOL: aqua:EmbarkStudios/cargo-deny
           BIN: cargo-deny
         run: |
@@ -173,6 +185,8 @@ jobs:
     steps:
       # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -186,6 +200,7 @@ jobs:
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           TOOL: aqua:aquasecurity/trivy
           BIN: trivy
         run: |
@@ -217,6 +232,8 @@ jobs:
     steps:
       # trusted config steps (5 ジョブで同期維持。冒頭「注:」参照)
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
           version: 2026.11.14
           install: false
@@ -230,6 +247,7 @@ jobs:
       - name: Install tool from trusted mise config
         env:
           BASE_REF: ${{ github.base_ref }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
           TOOL: aqua:pnpm/pnpm
           BIN: pnpm
         run: |
