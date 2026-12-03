@@ -6,8 +6,7 @@
 #   mise install   # mise.lock のチェックサムで検証してインストール
 #   mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 #
-# backend は aqua に統一する。
-# aqua CLI は使わず、asset 名とチェックサムの取得元として aqua registry の定義だけを使う。
+# backend は aqua に統一し、asset 名とチェックサムの取得元として aqua registry の定義を使う。
 # trivy のように OS ごとに asset 名が不規則なツールも registry 側が吸収する。
 
 [tools]
