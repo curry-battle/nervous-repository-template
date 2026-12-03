@@ -10,7 +10,7 @@
 
 ## ルール
 
-- `pinact` / `ghalint` 等を直接呼ばず、 `aqua exec -- <tool>` を利用すること
+- `pinact` / `ghalint` 等を直接呼ばず、 `mise exec -- <tool>` を利用すること
 
 - `docs/adoption/*.md`
   - `rules/docs-conventions.md`

@@ -1,24 +1,26 @@
-# 開発者の手元で aqua を bootstrap するためだけに mise を使う。
-# aqua 管理の CLI ツール (prek / pinact / ghalint / gitleaks / cargo-deny / trivy / pnpm の 7 ツール)
-# は aqua.yaml + aqua-checksums.json に集約済み (唯一の SoT)。
-# hadolint は aqua に載せず、CI は hadolint/hadolint-action、ローカルは .pre-commit-config.yaml の
-# remote hook (rev SHA pin) で取得する従来経路を維持する。
+# CLI ツールのバージョンとチェックサムを固定する唯一の SoT。
+# CI とローカル hook の双方がここから取得する。
+# 同じツールを 2 経路で管理するのを避けるため、hadolint はここに載せず、CI は hadolint-action、ローカルは pre-commit の remote hook で取得する。
 #
 # クイックスタート:
-#   mise install   # aqua バイナリを mise.lock の checksum で検証してインストール
-#   aqua install   # aqua.yaml の CLI を aqua-checksums.json の checksum で検証して取得
-#   prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
+#   mise install   # mise.lock のチェックサムで検証してインストール
+#   mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 #
-# bootstrap は mise core registry の "aqua" を使用 (mise.lock 上は github:aquaproj/aqua に解決される)。
+# backend は aqua に統一し、asset 名とチェックサムの取得元として aqua registry の定義を使う。
+# trivy のように OS ごとに asset 名が不規則なツールも registry 側が吸収する。
 
 [tools]
-aqua = "2.60.1"
+"aqua:j178/prek" = "0.4.4"                    # pre-commit 互換のフックランナー
+"aqua:suzuki-shunsuke/pinact" = "4.1.0"       # GitHub Actions の uses: を full commit SHA に pin
+"aqua:suzuki-shunsuke/ghalint" = "1.5.6"      # GitHub Actions のセキュリティ linter
+"aqua:gitleaks/gitleaks" = "8.30.1"           # ハードコードされた secret の検出
+"aqua:EmbarkStudios/cargo-deny" = "0.19.9"    # Rust 依存の監査 (0.16 系は RUSTSEC の CVSS 4.0 を parse できない)
+"aqua:aquasecurity/trivy" = "0.71.2"          # ファイルシステムの脆弱性 / 誤設定スキャン
+"aqua:pnpm/pnpm" = "11.6.0"                   # npm 依存の監査。examples/docker-node の packageManager と揃える
 
 [settings]
-# bootstrap (aqua 1 本) を checksum 固定する。新規セットアップ時は
-#   1) [settings] の locked を一旦コメントアウトして mise install
-#   2) mise lock --platform linux-x64,macos-arm64 で mise.lock を生成
-#   3) locked = true を有効化
-# の順で進める (mise.lock が無い状態で locked=true だと install が落ちる)。
+# mise.lock に linux-x64 (CI) と macos-arm64 (開発機) の URL とチェックサムを記録する。
+# ツールを変えたら mise lock --platform linux-x64,macos-arm64 で再生成する (手書き禁止)。
 lockfile = true
+# lockfile に URL とチェックサムが無いツールについては mise install を失敗させる (fail-closed)。
 locked = true

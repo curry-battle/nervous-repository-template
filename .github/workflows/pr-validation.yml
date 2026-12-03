@@ -5,11 +5,11 @@ name: PR Validation
 #                     とリリースノート 1 行になるため)
 #   - pin-actions:    GitHub Actions の uses が full commit SHA で固定されているか
 #   - pin-hooks:      pre-commit hook の rev が full commit SHA で固定されているか
-#   - aqua-checksums: aqua-checksums.json が aqua.yaml と整合しているか
-#   - pnpm-aqua-sync: examples の packageManager と aqua.yaml の pnpm version が一致しているか
+#   - mise-lock:      mise.lock が mise.toml と整合しているか
+#   - pnpm-mise-sync: examples の packageManager と mise.toml の pnpm version が一致しているか
 #   - docker:         Dockerfile の lint / base image の digest 固定 / compose の構文
 #
-# aqua exec を伴う監査系 5 ジョブ (gha-lint / gitleaks / cargo-deny / trivy / pnpm-audit) は
+# mise で入れたツールを実行する監査系 5 ジョブ (gha-lint / gitleaks / cargo-deny / trivy / pnpm-audit) は
 # security-audit.yml に分離している (push:main でも再実行して bump の取りこぼしを検知するため)。
 
 on:
@@ -77,36 +77,55 @@ jobs:
           persist-credentials: false
       - run: bash scripts/check-hook-rev-sha.sh
 
-  # --- aqua-checksums.json が aqua.yaml と整合しているか検証 ----------------------
-  # aqua.yaml の version を上げたが aqua-checksums.json を更新し忘れた PR を fail させる
-  # 
-  # security-audit.yml と違って base-branch overlay は不要: PR head で実行する
-  # aqua update-checksum は download + hash 計算しかせず binary を exec しないため、 PR head の aqua 設定をそのまま検証してよい
-  aqua-checksums:
-    name: Verify aqua checksums are current
+  # --- mise.lock を作り直してコミット済みの内容と一致するか検証 ------------------
+  # mise.toml の version を上げたが mise.lock を更新し忘れた PR と、mise.lock の URL / checksum を書き換えた PR を fail させる。
+  # mise lock --check は version の整合性しか確認せず、エントリの URL / checksum が改ざんされていても通るため、作り直して diff を取る。
+  # 既存エントリは mise lock でも引き継がれるので、作り直す前に mise.lock を消す。
+  # Renovate の PR で mise.lock が更新されなかった場合もここで検出する。
+  #
+  # security-audit.yml と違って trusted config は不要で、PR head の設定をそのまま検証する。
+  # ジョブ全体を MISE_SAFE=1 で動かすため、PR の mise.toml に書かれた exec() / hooks / [env] 等はどの mise コマンドでも実行されない。
+  # mise lock はツールを実行せず、チェックサムの解決と来歴検証のために配布ファイルをダウンロードするだけである。
+  # jdx/mise-action は cwd で mise ls / mise env を実行するため、checkout より前に置く。
+  # action は env: false でも MISE_TRUSTED_CONFIG_PATHS を後続 step に書き出すので、workspace を信頼済みにしないよう workspace の外を指定する。
+  mise-lock:
+    name: Verify mise.lock is current
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+    env:
+      MISE_SAFE: "1"
     steps:
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
+        with:
+          version: 2026.11.14
+          install: false
+          cache: false
+          env: false
+          export_path: false
+          add_shims_to_path: false
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - uses: aquaproj/aqua-installer@11dd79b4e498d471a9385aa9fb7f62bb5f52a73c # v4.0.4
-        with:
-          aqua_version: v2.60.1
-      # aqua v2 に --check フラグは無いので、再生成 → git diff で drift を検出する。
-      # -prune は update-checksum-action 側と揃え、未使用 checksum の残存も検出する。
-      - name: Verify aqua-checksums.json is up to date
+      - name: Regenerate mise.lock and compare
+        env:
+          # 来歴検証で GitHub API を呼ぶため、未認証の rate limit で不定期に落ちないよう read-only token を渡す
+          MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          aqua update-checksum -prune
-          git diff --exit-code aqua-checksums.json
+          # PR で mise.lock が削除された場合、作り直した lock は未追跡になり git diff で検出できないため、事前に追跡状態を確かめる
+          git ls-files --error-unmatch mise.lock > /dev/null
+          rm mise.lock
+          mise lock --platform linux-x64,macos-arm64
+          git diff --exit-code -- mise.lock
 
-  # --- pnpm の packageManager と aqua.yaml の version が一致しているか検証 -------
-  # aqua.yaml と examples/docker-node/package.json の 
+  # --- pnpm の packageManager と mise.toml の version が一致しているか検証 -------
+  # mise.toml の pnpm バージョンと examples/docker-node/package.json の
   # packageManager は別 consumer に供するため両方持つが、ドリフトを許さない。
-  pnpm-aqua-sync:
-    name: Verify pnpm packageManager == aqua.yaml
+  pnpm-mise-sync:
+    name: Verify pnpm packageManager == mise.toml
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -115,7 +134,7 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           persist-credentials: false
-      - run: bash scripts/check-pnpm-aqua-sync.sh
+      - run: bash scripts/check-pnpm-mise-sync.sh
 
   # --- Dockerfile / compose の検証（lint + base image の digest 固定 + compose 構文）---
   docker:
