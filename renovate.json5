@@ -24,8 +24,10 @@
   mode: "full",
 
   // 可視化・棚卸し用ダッシュボード（Issue として一覧化）
-  dependencyDashboard: true,
-  configMigration: true,
+  dependencyDashboard: { enabled: true },
+  // 自動の移行 PR は JSON5 のコメントをすべて消すので作らせない。
+  // 移行が必要になると Dependency Dashboard に Config Migration Needed が出るので、そのときに手で移行する。
+  configMigration: false,
 
   // PR を Conventional に: "chore(deps): ..." → PR title チェック通過 & Release Please が CHANGELOG の Maintenance に分類
   semanticCommits: "enabled",
