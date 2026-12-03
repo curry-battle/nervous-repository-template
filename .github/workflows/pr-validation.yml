@@ -4,7 +4,7 @@ name: PR Validation
 #   - pr-title:       PR title が Conventional Commits 形式か (squash 後の main コミット
 #                     とリリースノート 1 行になるため)
 #   - pin-actions:    GitHub Actions の uses が full commit SHA で固定されているか
-#   - pin-hooks:      pre-commit hook の rev が full commit SHA で固定されているか
+#   - pin-hooks:      pre-commit hook の rev が full commit SHA で固定され、`# frozen: <tag>` が付いているか
 #   - mise-lock:      mise.lock が mise.toml と整合しているか
 #   - pnpm-mise-sync: examples の packageManager と mise.toml の pnpm version が一致しているか
 #   - docker:         Dockerfile の lint / base image の digest 固定 / compose の構文

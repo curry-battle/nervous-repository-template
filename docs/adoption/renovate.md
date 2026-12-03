@@ -7,7 +7,7 @@
   - **cooldown 日数**: `minimumReleaseAge`（既定 7d、major 14d 等）
   - **automerge**: しない / digest / patch のみ限定解禁
 - 生成: なし
-- 注意: 更新対象（Actions / pre-commit / mise / Docker / npm / cargo 等）が存在しなければモジュール不要。Dependabot と同 ecosystem で併走させない。pre-commit / mise / docker manager を有効化。mise manager は `mise.toml` の bump と同じ PR で `mise.lock` も再生成する（mise 2026.7.12 以降が必要。`mise-lock-pin` を参照）。`@types/node` 等は runtime メジャーに合わせる `allowedVersions` を検討。
+- 注意: 更新対象（Actions / pre-commit / mise / Docker / npm / cargo 等）が存在しなければモジュール不要。Dependabot と同 ecosystem で併走させない。pre-commit / mise / docker manager を有効化。pre-commit manager が SHA 固定の `rev` を更新できるのは `rev: <SHA>  # frozen: <tag>` の形のときだけ（`hook-rev-pin` を参照）。mise manager は `mise.toml` の bump と同じ PR で `mise.lock` も再生成する（mise 2026.7.12 以降が必要。`mise-lock-pin` を参照）。`@types/node` 等は runtime メジャーに合わせる `allowedVersions` を検討。
 - 検証: `npx --package renovate -- renovate-config-validator renovate.json5`（validator はこのテンプレに含まれないため npx 経由で取得）
 - GitHub 手動設定: [Renovate App](https://github.com/apps/renovate) を有効化（self-hosted なら別アイデンティティのトークンを用意）
 - 依存: なし
