@@ -1,6 +1,6 @@
 # CLI ツールのバージョンとチェックサムを固定する唯一の SoT。
 # CI とローカル hook の双方がここから取得する。
-# hadolint は 2 経路で同じツールを管理しないため、ここに載せず CI は hadolint-action、ローカルは pre-commit の remote hook で取得する。
+# 同じツールを 2 経路で管理するのを避けるため、hadolint はここに載せず、CI は hadolint-action、ローカルは pre-commit の remote hook で取得する。
 #
 # クイックスタート:
 #   mise install   # mise.lock のチェックサムで検証してインストール
@@ -23,5 +23,5 @@
 # mise.lock に linux-x64 (CI) と macos-arm64 (開発機) の URL とチェックサムを記録する。
 # ツールを変えたら mise lock --platform linux-x64,macos-arm64 で再生成する (手書き禁止)。
 lockfile = true
-# lockfile に URL とチェックサムが無いツールは mise install を失敗させる (fail-closed)。
+# lockfile に URL とチェックサムが無いツールについては mise install を失敗させる (fail-closed)。
 locked = true

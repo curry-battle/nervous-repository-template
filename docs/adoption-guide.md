@@ -7,7 +7,7 @@
 - 参照は **ファイル単位**で示す（行番号は時間で陳腐化するので書かない）。実体は各ファイルを読むこと。
 - 設定の中身（type 語彙や cooldown 日数など）は**必ず AskUser で決めてから**書く。デフォルトを黙って流用しない。
 - lockfile（`mise.lock` / `pnpm-lock.yaml`）や action の SHA は**コピーせず対象環境で生成/解決し直す**（生成コマンドは各モジュール詳細に記載）。
-- **共有ファイルは丸ごとコピーしない**。`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `mise.toml` / `renovate.json5` は複数モジュールが同居する。選んだモジュールに対応する **job / hook / tool / 設定ブロックだけを抜き出して**マージする（各モジュール詳細の「抜き出すもの」を見る）。無関係な job を持ち込むと、未導入のスクリプトやツールを参照して壊れる。
+- **共有ファイルは丸ごとコピーしない**。`pr-validation.yml` / `security-audit.yml` / `.pre-commit-config.yaml` / `mise.toml` / `renovate.json5` には複数モジュールが同居している。選んだモジュールに対応する **job / hook / tool / 設定ブロックだけを抜き出して**マージする（各モジュール詳細の「抜き出すもの」を見る）。無関係な job を持ち込むと、未導入のスクリプトやツールを参照して壊れる。
 - **共通基盤（`foundation`）を最初に置く**。ローカルフック系は prek に、ツール固定系は mise（`mise.toml` + `mise.lock`、CI/ローカル共通）に乗る。基盤を用意してから各モジュールの hook / tool を足す。
 - 設計の背景は [design.md](./design.md) を参照。
 

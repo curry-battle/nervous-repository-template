@@ -17,7 +17,7 @@
   - **3 つとも「依存コードをビルド/実行しない」静的監査**（cargo-deny=cargo metadata / trivy=`fs`（`image` ではない）/ pnpm audit=install せず lockfile + advisory API）。CI で PR の依存を走らせない原則を保つ。
   - **cargo-deny は 0.16 系不可**（現行 RUSTSEC の CVSS 4.0 を parse できず落ちる）→ **0.19 系以降**。
   - **pnpm audit は脆弱性監査のみ**で cargo-deny の licenses / bans 相当は無い（非対称）。npm 側の広い守りは `pnpm-workspace.yaml`（cooldown / postinstall ブロック=`allowBuilds:{}` / `verifyDepsBeforeRun`）側に置く。
-  - **pnpm は mise 管理の release tarball を使う**（corepack 不使用＝PR の `packageManager` に CI 実行の pnpm を差し替えさせない）。`mise.toml` の `aqua:pnpm/pnpm` と `examples/docker-node/package.json` の `packageManager` は別 consumer なので両方残るが、ドリフトは `check-pnpm-mise-sync.sh` で検出する。
+  - **pnpm は mise 管理の release tarball を使う**（corepack 不使用＝PR の `packageManager` によって CI 実行時の pnpm が差し替えられるのを防ぐため）。`mise.toml` の `aqua:pnpm/pnpm` と `examples/docker-node/package.json` の `packageManager` は参照元が別であるため両方に残すが、ドリフトは `check-pnpm-mise-sync.sh` で検出する。
 - 検証: `mise exec -- cargo-deny check` / `mise exec -- trivy fs --scanners vuln,misconfig .` / `mise exec -- pnpm audit --audit-level high` が通る（**負例**＝既知脆弱性・禁止ライセンス・禁止版で fail することも確認）／`bash scripts/check-pnpm-mise-sync.sh` で版同期
 - GitHub 手動設定: 各 CI チェック（`Audit Rust deps (cargo-deny)` / `Scan filesystem (trivy)` / `Audit npm deps (pnpm audit)` / `Verify pnpm packageManager == mise.toml`）を `main` の Branch protection で required check 化（任意・運用次第）
 - 依存: `foundation`（prek hook 利用時）、`docker-hardening`（example を使うなら）

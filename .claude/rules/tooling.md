@@ -18,7 +18,7 @@
 ### 例外: CI の security-audit.yml
 
 `security-audit.yml` の各ジョブは `mise exec` を使わず、信頼済みの mise 設定（`$RUNNER_TEMP/mise-trusted`）で入れたツールを直接実行する。
-workspace で `mise exec` すると PR head の `mise.toml` が読まれ、ツールの差し替えや設定経由のコード実行を許すため。
+workspace で `mise exec` すると PR head の `mise.toml` が読まれ、ツールの差し替えや設定経由で任意のコードが実行される恐れがあるためである。
 `mise exec` に書き換えないこと。
 
 ### 例外: hadolint

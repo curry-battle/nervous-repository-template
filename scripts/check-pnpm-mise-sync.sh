@@ -15,7 +15,7 @@ pkg_version=$(sed -n 's/.*"packageManager"[[:space:]]*:[[:space:]]*"pnpm@\([0-9]
 
 # [tools] セクション内の "aqua:pnpm/pnpm" = "11.6.0" → 11.6.0
 # TOML を完全には解析しないので、受け付ける形をこの 1 つに絞る。
-# 他セクションの同名キーは無視し、inline table など別の形や重複は空を返してパース失敗にする。
+# 他セクションの同名キーは無視し、inline table など別の形式や重複がある場合は空を返してパース失敗にする。
 mise_version=$(awk '
   /^[[:space:]]*\[/ { in_tools = ($0 ~ /^[[:space:]]*\[tools\][[:space:]]*(#.*)?$/); next }
   in_tools && /^[[:space:]]*"aqua:pnpm\/pnpm"[[:space:]]*=/ {

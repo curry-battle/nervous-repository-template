@@ -10,8 +10,8 @@ name: security-audit
 #
 #   1. trusted config: 各ジョブは信頼済み base の mise.toml / mise.lock を workspace の外 ($RUNNER_TEMP/mise-trusted) に取り出し、mise -C でそこを起点にツールを入れる。
 #      jdx/mise-action は cwd で mise ls / mise env を実行するため、checkout より前に置き、env / PATH の書き出しも止める。
-#      action は env: false でも MISE_TRUSTED_CONFIG_PATHS (既定は workspace) を後続 step に書き出すので、step の env で workspace の外を指定して書き出しを止める。
-#      これで PR head の mise.toml / .mise.toml 等はどの mise コマンドにも読まれず、PR がツールを差し替えたり mise の設定経由でコードを実行させたりする経路を断つ。
+#      action は env: false でも MISE_TRUSTED_CONFIG_PATHS (既定は workspace) を後続 step に書き出すので、step の env で workspace 外のパスを指定して workspace が信頼されるのを防ぐ。
+#      これで PR head の mise.toml / .mise.toml 等はどの mise コマンドにも読まれず、PR 側でツールを差し替えられたり mise の設定経由でコードを実行されたりする経路を断つ。
 #      入れたツールは mise exec を通さず直接実行する。
 #      後続 step で workspace を cwd にして mise を呼ばないこと (PR head の設定が読まれる)。
 #      MISE_GITHUB_TOKEN は来歴検証の GitHub API が未認証の rate limit で落ちないよう渡す read-only token。
@@ -22,8 +22,8 @@ name: security-audit
 #      実際に止めるのはここ。merge 後の push:main の run は信頼済みコードで動く
 #      ため、ツール挙動の実機検証は push:main で取る。
 #
-# trusted config の取り出しを local composite action 化しない理由: PR がその action を
-# 書き換えて取り出しを無効化できるため (5 ジョブの inline 重複を許容)。
+# trusted config の取り出しを local composite action 化しない理由: PR 側でその action を
+# 書き換えて取り出しを無効化できてしまうため (5 ジョブの inline 重複を許容)。
 #
 # mise 本体のバージョン (mise-action の version) は Renovate の追従対象外。
 # 上げるときはこのファイルの 5 ジョブと pr-validation.yml の mise-lock ジョブを揃えて手で更新する。

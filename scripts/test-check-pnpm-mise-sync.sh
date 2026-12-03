@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/check-pnpm-mise-sync.sh の最小テスト。
 # 一致時 pass / 不一致時 fail / パース失敗時 fail を確認する。
-# パース失敗には、[tools] 以外のセクションにだけ値がある形と、受け付けない形 (inline table) を含める。
+# パース失敗のテストには、[tools] 以外のセクションにだけ値があるケースと、受け付けない形式 (inline table) を含める。
 # このリポには専用テストフレームワークが無いため shell の自己完結テストとして書く。
 set -euo pipefail
 

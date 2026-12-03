@@ -79,7 +79,7 @@ jobs:
 
   # --- mise.lock を作り直してコミット済みの内容と一致するか検証 ------------------
   # mise.toml の version を上げたが mise.lock を更新し忘れた PR と、mise.lock の URL / checksum を書き換えた PR を fail させる。
-  # mise lock --check は version の整合しか見ず、エントリの URL / checksum が改ざんされていても通るため、作り直して diff を取る。
+  # mise lock --check は version の整合性しか確認せず、エントリの URL / checksum が改ざんされていても通るため、作り直して diff を取る。
   # 既存エントリは mise lock でも引き継がれるので、作り直す前に mise.lock を消す。
   # Renovate の PR で mise.lock が更新されなかった場合もここで検出する。
   #
@@ -115,14 +115,14 @@ jobs:
           # 来歴検証で GitHub API を呼ぶため、未認証の rate limit で不定期に落ちないよう read-only token を渡す
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          # PR が mise.lock を削除した場合、作り直した lock は未追跡になり git diff で検出できないため先に確かめる
+          # PR で mise.lock が削除された場合、作り直した lock は未追跡になり git diff で検出できないため、事前に追跡状態を確かめる
           git ls-files --error-unmatch mise.lock > /dev/null
           rm mise.lock
           mise lock --platform linux-x64,macos-arm64
           git diff --exit-code -- mise.lock
 
   # --- pnpm の packageManager と mise.toml の version が一致しているか検証 -------
-  # mise.toml と examples/docker-node/package.json の
+  # mise.toml の pnpm バージョンと examples/docker-node/package.json の
   # packageManager は別 consumer に供するため両方持つが、ドリフトを許さない。
   pnpm-mise-sync:
     name: Verify pnpm packageManager == mise.toml
