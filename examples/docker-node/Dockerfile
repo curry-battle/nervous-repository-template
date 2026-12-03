@@ -4,8 +4,8 @@ FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc12928
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-# Node 25 以降の公式イメージは corepack を同梱しないので、版を固定して npm から入れる。
-# corepack は package.json の packageManager に書いた pnpm を、署名を検証してから有効化する。
+# Node 25 以降の公式イメージには corepack が同梱されていないため、バージョンを固定して npm からインストールする。
+# corepack は package.json の packageManager に指定した pnpm を、署名を検証してから有効化する。
 # renovate: datasource=npm depName=corepack
 ARG COREPACK_VERSION=0.36.0
 RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable

@@ -10,7 +10,7 @@
     "helpers:pinGitHubActionDigests",
     // Docker ベースイメージを digest 固定し続ける（dockerfile / docker-compose manager 対象）
     "docker:pinDigests",
-    // Dockerfile の "# renovate: datasource=... depName=..." 付き ARG/ENV *_VERSION を追従する
+    // Dockerfile の "# renovate: datasource=... depName=..." が付いた ARG/ENV *_VERSION に追従する
     // (examples/docker-node の COREPACK_VERSION)
     "customManagers:dockerfileVersions",
   ],
@@ -66,13 +66,13 @@
       minimumReleaseAge: "14 days",
     },
     {
-      description: "Node のメジャーは Dockerfile の node イメージ、@types/node、setup-node の node-version を同じ PR で上げる。package.json の engines はこの PR で手で合わせる",
+      description: "Node のメジャーバージョン更新では Dockerfile の node イメージ、@types/node、setup-node の node-version を同じ PR で更新する。package.json の engines はこの PR で手動で合わせる",
       matchDepNames: ["node", "@types/node"],
       matchUpdateTypes: ["major"],
       groupName: "node major",
     },
     {
-      description: "engines は対応する Node の範囲 (>=26 など) を表すので固定値に書き換えさせない。Node のメジャーを上げる PR で手で更新する",
+      description: "engines は対応する Node の範囲 (>=26 など) を表すので、Renovate に固定値へ書き換えさせない。Node のメジャーバージョンを上げる PR で手動で更新する",
       matchDepTypes: ["engines"],
       enabled: false,
     },
