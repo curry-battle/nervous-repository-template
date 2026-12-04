@@ -15,7 +15,7 @@
 "aqua:suzuki-shunsuke/ghalint" = "1.5.6"      # GitHub Actions のセキュリティ linter
 "aqua:gitleaks/gitleaks" = "8.30.1"           # ハードコードされた secret の検出
 "aqua:EmbarkStudios/cargo-deny" = "0.19.9"    # Rust 依存の監査 (0.16 系は RUSTSEC の CVSS 4.0 を parse できない)
-"aqua:aquasecurity/trivy" = "0.71.2"          # ファイルシステムの脆弱性 / 誤設定スキャン
+"aqua:aquasecurity/trivy" = "0.76.2"          # ファイルシステムの脆弱性 / 誤設定スキャン
 "aqua:pnpm/pnpm" = "11.11.0"                   # npm 依存の監査。examples/docker-node の packageManager と揃える
 
 [settings]
