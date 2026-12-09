@@ -85,7 +85,7 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
   | 経路 | pin する | 強制（CI ジョブ） |
   |---|---|---|
   | GitHub Actions (`uses:`) | pinact / Renovate(`pinGitHubActionDigests`) | `pin-actions`（pinact-action `fix:false`） |
-  | pre-commit hook (`rev`) | 手動 / Renovate | `pin-hooks`（`rev` が 40 桁 SHA で、行末に `# frozen: <tag>` があるか検証） |
+  | pre-commit hook (`rev`) | 手動 / Renovate | `pin-hooks`（`rev` が 40 桁 SHA で、行末に `# frozen: <tag>` があり、そのタグの指すコミットと一致するか検証。一致の照合は `git ls-remote` を使うので CI だけで行い、prek hook は形だけ見る） |
   | mise 管理 CLI ツール | `mise lock --platform linux-x64,macos-arm64` → `mise.lock` | `mise-lock`（`MISE_SAFE=1` で `mise.lock` を消して作り直し、`git diff --exit-code` でコミット済みの内容と比べる。`mise lock --check` は version の整合性しか確認せず、URL / checksum の改ざんを検出できないため）／security-audit の各 job は信頼済み base の mise 設定でツールを入れる |
   | Docker ベースイメージ (`FROM`) | Renovate(`docker:pinDigests`) | `docker`（全 `FROM` が `@sha256:` か検証 + hadolint(recursive) + compose 構文） |
 
