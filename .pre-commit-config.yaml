@@ -44,6 +44,7 @@ repos:
         pass_filenames: true
 
       # hook rev が full commit SHA で固定されているか検証（CI の pin-hooks と同一スクリプト）
+      # rev がタグの指すコミットと一致するかの照合はネットワークが要るので、ここでは行わず CI の pin-hooks（--remote）に任せる。
       - id: check-hook-rev-sha
         name: check pre-commit hook revs are SHA-pinned
         entry: bash scripts/check-hook-rev-sha.sh
