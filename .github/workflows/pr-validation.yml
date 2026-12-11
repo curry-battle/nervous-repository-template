@@ -103,7 +103,7 @@ jobs:
         env:
           MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/mise-trusted
         with:
-          version: 2026.11.14
+          version: 2026.12.3
           install: false
           cache: false
           env: false
