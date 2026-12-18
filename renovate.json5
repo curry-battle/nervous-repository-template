@@ -1,6 +1,6 @@
 {
   // Renovate 設定（Mend ホスト型 GitHub App で実行する前提）。
-  // 対象: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml + mise.lock) / Docker digest / npm / cargo。
+  // 対象: GitHub Actions(uses:) / pre-commit hook(rev) / mise(mise.toml + mise.lock) / Docker digest / npm。
   // サプライチェーン攻撃を意識し「不変参照に固定」「公開直後は採用しない(cooldown)」を軸にする。
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
 
@@ -16,8 +16,8 @@
   ],
 
   // config:recommended の既定は examples/ 配下を対象外にするが、このテンプレートでは examples/ の依存
-  // (npm / cargo / Dockerfile の digest) も更新対象にするため、除外をビルド成果物だけに絞って上書きする。
-  ignorePaths: ["**/node_modules/**", "**/target/**"],
+  // (npm / Dockerfile の digest) も更新対象にするため、除外をビルド成果物だけに絞って上書きする。
+  ignorePaths: ["**/node_modules/**"],
 
   // Mend App を "All repositories" で入れると default が silent(=PR/Issue を作らない)になる。
   // このリポは Renovate を能動運用する前提なので full に固定し、clone 先でも PR が出るようにする。

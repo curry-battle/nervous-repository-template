@@ -38,9 +38,8 @@ Conventional Commits の type（`feat` / `fix` …）で統一している。
 |---|---|---|
 | Actions を SHA 固定 | [pinact](https://github.com/suzuki-shunsuke/pinact) | pre-commit hook<br />PR（CI） |
 | workflow のセキュリティ lint | [ghalint](https://github.com/suzuki-shunsuke/ghalint) | pre-commit hook<br />PR（CI） |
-| 依存更新（Actions / hook / mise / Docker / npm / Cargo） | [Renovate](https://docs.renovatebot.com/) | 定期（Renovate スケジュール） |
+| 依存更新（Actions / hook / mise / Docker / npm） | [Renovate](https://docs.renovatebot.com/) | 定期（Renovate スケジュール） |
 | npm 依存の脆弱性監査（install せず lockfile + advisory API） | [pnpm audit](https://pnpm.io/cli/audit) | PR（CI） |
-| Rust 依存の監査（advisories / licenses / bans / sources） | [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) | pre-commit hook<br />PR（CI） |
 | secret の検出 | [gitleaks](https://github.com/gitleaks/gitleaks) | pre-commit hook<br />PR（CI） |
 | ファイルシステムの脆弱性 / 誤設定スキャン | [trivy](https://github.com/aquasecurity/trivy) | pre-commit hook<br />PR（CI） |
 
@@ -48,13 +47,13 @@ Conventional Commits の type（`feat` / `fix` …）で統一している。
 
 | 目的 | ツール | チェックするタイミング |
 |---|---|---|
-| Dockerfile lint + base image の digest 固定 | [hadolint](https://github.com/hadolint/hadolint) + 自前チェック（`examples/docker-node/`・`examples/docker-rust/` がサンプル） | pre-commit hook<br />PR（CI） |
+| Dockerfile lint + base image の digest 固定 | [hadolint](https://github.com/hadolint/hadolint) + 自前チェック（`examples/docker-node/` がサンプル） | pre-commit hook<br />PR（CI） |
 
 #### 開発環境
 
 | 目的 | ツール | チェックするタイミング |
 |---|---|---|
-| CLI ツールのバージョン・checksum 固定 | [mise](https://mise.jdx.dev/)（prek / pinact / ghalint / gitleaks / cargo-deny / trivy / pnpm の 7 ツール） | mise install 時<br />PR（CI で mise.lock 検証） |
+| CLI ツールのバージョン・checksum 固定 | [mise](https://mise.jdx.dev/)（prek / pinact / ghalint / gitleaks / trivy / pnpm の 6 ツール） | mise install 時<br />PR（CI で mise.lock 検証） |
 
 hadolint は他ツールと別経路：CI は `hadolint/hadolint-action` (SHA pin)、ローカルは `.pre-commit-config.yaml` の remote hook (`rev` を full commit SHA で固定) で取得・実行する。mise には載せない。
 
@@ -82,7 +81,6 @@ mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-t
     - `Lint workflows (ghalint)`
   - サプライチェーン監査
     - `Scan for secrets (gitleaks)`
-    - `Audit Rust deps (cargo-deny)`
     - `Scan filesystem (trivy)`
     - `Audit npm deps (pnpm audit)`
 - `mise.toml` / `mise.lock` を maintainer レビュー必須にするため `CODEOWNERS` を有効化（"Require review from Code Owners" を ON）
