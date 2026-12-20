@@ -14,6 +14,6 @@
   - **どちらも「依存コードをビルド/実行しない」静的監査**（trivy=`fs`（`image` ではない）/ pnpm audit=install せず lockfile + advisory API）。CI で PR の依存を走らせない原則を保つ。
   - **pnpm audit は脆弱性監査のみ**で、ライセンスの強制と重複版の禁止は行わない。npm 側の広い守りは `pnpm-workspace.yaml`（cooldown / postinstall ブロック=`allowBuilds:{}` / `verifyDepsBeforeRun`）側に置く。
   - **pnpm は mise 管理の release tarball を使う**（corepack 不使用＝PR の `packageManager` によって CI 実行時の pnpm が差し替えられるのを防ぐため）。`mise.toml` の `aqua:pnpm/pnpm` と `examples/docker-node/package.json` の `packageManager` は参照元が別であるため両方に残すが、ドリフトは `check-pnpm-mise-sync.sh` で検出する。
-- 検証: `mise exec -- trivy fs --scanners vuln,misconfig .` / `mise exec -- pnpm audit --audit-level high` が通る（**負例**＝既知脆弱性で fail することも確認）／`bash scripts/check-pnpm-mise-sync.sh` で版同期
+- 検証: `mise exec -- trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 .`（CI と同じ条件。`--exit-code 1` がないと検出しても終了コード 0 になる） / `mise exec -- pnpm audit --audit-level high` が通る（**負例**＝既知脆弱性で fail することも確認）／`bash scripts/check-pnpm-mise-sync.sh` で版同期
 - GitHub 手動設定: 各 CI チェック（`Scan filesystem (trivy)` / `Audit npm deps (pnpm audit)` / `Verify pnpm packageManager == mise.toml`）を `main` の Branch protection で required check 化（任意・運用次第）
 - 依存: `foundation`（prek hook 利用時）、`docker-hardening`（example を使うなら）
