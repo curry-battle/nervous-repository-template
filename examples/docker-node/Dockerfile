@@ -1,6 +1,6 @@
 # サンプル Dockerfile（pnpm + TypeScript / multi-stage / 実アプリに差し替える前提）。
 # ベースイメージは tag + full digest で固定（CI の pin-docker が強制 / Renovate が digest を更新）。
-FROM node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS base
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
