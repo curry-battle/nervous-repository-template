@@ -17,5 +17,5 @@
   - Release Please は `feat:` と `fix:` のみでリリースをトリガーする。`docs:` 等だけのコミットが続いてもリリースは作られない。
   - publish job はテンプレート本体では `if: false &&` で無効化されている。利用先で有効にするには `false &&` を削除し、プロジェクトに合わせた publish step に差し替える。
 - 検証: テスト PR で release PR が作成されること / publish job が `release_created` 条件で正しく制御されること
-- GitHub 手動設定: Squash merge のみ有効化 + "Default to PR title for squash commits"
+- GitHub 手動設定: Squash merge のみ有効化 + "Default to PR title for squash commits" / Settings → Actions → General の "Allow GitHub Actions to create and approve pull requests" を ON（OFF だと release PR を作れず、Release ワークフローが `GitHub Actions is not permitted to create or approve pull requests` で失敗する）
 - 依存: `conventional-commits` / `pr-title`（語彙）

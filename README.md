@@ -67,6 +67,7 @@ mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-t
 
 1. Squash merge のみ有効化（+ "Default to PR title for squash commits"）
 2. [Renovate App](https://github.com/apps/renovate) を有効化
+3. Settings → Actions → General の "Allow GitHub Actions to create and approve pull requests" を ON（Release Please が `GITHUB_TOKEN` で release PR を作るため。OFF だと Release ワークフローが失敗する）
 
 ### 推奨設定（任意）
 
