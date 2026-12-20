@@ -9,7 +9,7 @@ name: PR Validation
 #   - pnpm-mise-sync: examples の packageManager と mise.toml の pnpm version が一致しているか
 #   - docker:         Dockerfile の lint / base image の digest 固定 / compose の構文
 #
-# mise で入れたツールを実行する監査系 5 ジョブ (gha-lint / gitleaks / cargo-deny / trivy / pnpm-audit) は
+# mise で入れたツールを実行する監査系 4 ジョブ (gha-lint / gitleaks / trivy / pnpm-audit) は
 # security-audit.yml に分離している (push:main でも再実行して bump の取りこぼしを検知するため)。
 
 on:
