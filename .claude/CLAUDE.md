@@ -11,9 +11,6 @@
 ## ルール
 
 - `pinact` / `ghalint` 等を直接呼ばず、 `mise exec -- <tool>` を利用すること
-
-- `docs/adoption/*.md`
-  - `rules/docs-conventions.md`
 - *後方互換性 / 段階移行は基本不要
   - テンプレなので利用者が一括コピー前提。
   - 古いパスや旧名のリダイレクトを残さない（必要時はユーザに確認）
