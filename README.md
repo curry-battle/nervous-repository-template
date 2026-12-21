@@ -53,9 +53,9 @@ Conventional Commits の type（`feat` / `fix` …）で統一している。
 
 | 目的 | ツール | チェックするタイミング |
 |---|---|---|
-| CLI ツールのバージョン・checksum 固定 | [mise](https://mise.jdx.dev/)（prek / pinact / ghalint / gitleaks / trivy / pnpm の 6 ツール） | mise install 時<br />PR（CI で mise.lock 検証） |
+| CLI ツールのバージョン・checksum 固定 | [mise](https://mise.jdx.dev/)（prek / pinact / ghalint / gitleaks / trivy / pnpm / hadolint の 7 ツール） | mise install 時<br />PR（CI で mise.lock 検証） |
 
-hadolint は他ツールと別経路：CI は `hadolint/hadolint-action` (SHA pin)、ローカルは `.pre-commit-config.yaml` の remote hook (`rev` を full commit SHA で固定) で取得・実行する。mise には載せない。
+hadolint は CI とローカルで経路が分かれる：CI は `hadolint/hadolint-action` (SHA pin)、ローカルの pre-commit hook は mise で入れた hadolint を使う。
 
 ## クイックスタート
 

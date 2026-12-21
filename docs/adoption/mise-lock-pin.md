@@ -3,7 +3,7 @@
 - 参照: `mise.toml`(`[tools]` + `[settings]`)、`mise.lock`、`.github/workflows/pr-validation.yml`(mise-lock ジョブ)、`.github/CODEOWNERS`
 - 抜き出すもの: `mise.toml` の `[tools]`（必要なツールの行だけ）と `[settings]`（`lockfile = true` / `locked = true`）、`pr-validation.yml` の `mise-lock` ジョブ、`.github/CODEOWNERS`（`mise.toml` / `mise.lock` 変更の maintainer ゲート）。
 - AskUser:
-  - 管理するツール一覧（mise の aqua backend で `"aqua:owner/repo" = "x.y.z"` と書けること、つまり aqua registry に定義があることを事前確認する）。hadolint は除外する方針（mise に載せず CI=hadolint-action / ローカル=remote pre-commit hook の経路を維持。詳細は [design.md](../design.md) の「依存の監査」節）
+  - 管理するツール一覧（mise の aqua backend で `"aqua:owner/repo" = "x.y.z"` と書けること、つまり aqua registry に定義があることを事前確認する）。hadolint はローカル hook 用に載せる（CI は hadolint-action で実行する。詳細は [design.md](../design.md) の「依存の監査」節）
   - サポートするプラットフォーム（`mise lock --platform` に渡す値。CI=`linux-x64` + 開発機=`macos-arm64` 等）
   - CODEOWNERS の owner（maintainer の @user / @org/team）
 - 生成: `mise lock --platform linux-x64,macos-arm64` で `mise.lock` を生成（**手書き禁止、別環境からのコピー禁止**）。`mise install` が通ることを確認。

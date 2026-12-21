@@ -12,14 +12,6 @@
 # "# <tag>" だと SHA をバージョンとして解釈できず、更新されない。
 
 repos:
-  # Dockerfile linter (remote hook が rev SHA 固定で hadolint バイナリを取得＝docker 不要)
-  # 注: hadolint は mise に載せず、CI は hadolint/hadolint-action、ローカルは
-  # ここの remote hook で取得する経路に統一している (mise + remote hook の二重管理を避けるため)。
-  - repo: https://github.com/hadolint/hadolint
-    rev: 57e1618d78fd469a92c1e584e8c9313024656623  # frozen: v2.14.0
-    hooks:
-      - id: hadolint
-
   - repo: https://github.com/commit-check/commit-check
     # rev も full commit SHA で固定（タグ改ざん耐性のため）。
     # 更新は `prek auto-update --freeze`（pre-commit を使う場合は `autoupdate --freeze`。設定ファイルは共通）。
@@ -33,9 +25,18 @@ repos:
 
   # ローカル CLI hook は mise の有無で skip 判定し、mise があれば `mise exec --` 経由で実行する。
   # mise 未導入の開発機では skip メッセージのみ出力し、commit はブロックしない（CI が enforce）。
-  # pinact だけは pass_filenames: true のため `"$@" -- ` 形でファイル名を tool に転送する。
+  # pinact と hadolint は pass_filenames: true のため `"$@" -- ` 形でファイル名を tool に転送する。
   - repo: local
     hooks:
+      # Dockerfile の lint（mise の hadolint を使用。mise 未導入時は skip＝CI の hadolint-action が強制）
+      # hadolint 公式の remote hook（id: hadolint）は language: system で PATH 上の hadolint を呼ぶだけで、バイナリを取得しない。
+      - id: hadolint
+        name: lint Dockerfiles (hadolint)
+        entry: bash -c 'command -v mise >/dev/null 2>&1 && exec mise exec -- hadolint "$@" || echo "[hadolint] mise not installed; skipping (CI enforces)"' --
+        language: system
+        types: [dockerfile]
+        pass_filenames: true
+
       - id: pinact
         name: pin GitHub Actions to SHA (pinact)
         entry: bash -c 'command -v mise >/dev/null 2>&1 && exec mise exec -- pinact run "$@" || echo "[pinact] mise not installed; skipping (CI enforces)"' --
