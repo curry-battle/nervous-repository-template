@@ -4,7 +4,7 @@
 
 ## 思想
 
-1. **語彙を 1 つに統一**：Conventional Commits の type を唯一の正とし、branch / commit / PR title / リリース分類を全部そこに揃える。
+1. **語彙を 1 つに統一**：Conventional Commits の type を唯一の正とし、commit / PR title / リリース分類を全部そこに揃える。branch 名は揃えない（squash で main に残らないため検証しない）。
 2. **機械で縛る**：規約は CI とローカルフック（prek）で強制。違反はマージ前に弾く。
 3. **自動で安全に保つ**：リリースは規約から自動生成。外部 Actions は SHA 固定、依存更新は cooldown 付き。
 
@@ -24,20 +24,21 @@
 - scope は任意で自由記述（`feat(api):` も可）。
 - Release Please は `feat:` と `fix:`（と breaking change）のみでリリースをトリガーする。`docs:` / `refactor:` 等は次回の feat/fix リリース時に CHANGELOG にまとめて含まれる。
 - **1.0.0 未満**（`bump-minor-pre-major` / `bump-patch-for-minor-pre-major` 有効時）：`feat` → patch、breaking → minor に読み替わる。1.0.0 到達後は上表どおり。
-- **type 語彙を変えるときは 3 箇所すべて更新**：`release-please-config.json`(changelog-sections) ／ `commit-check.toml`(allow_commit_types / allow_branch_types) ／ `pr-validation.yml`(semantic-pull-request の types)。ツールごとに設定が独立しており DRY 化できないが、**prek hook（`scripts/check-vocab-sync.sh`、当該ファイルを編集した commit でのみ発火）が 3 箇所の一致を検証**するためドリフトは検知される（CI では回さない＝毎 PR 実行は過剰なため）。
+- **type 語彙を変えるときは 3 箇所すべて更新**：`release-please-config.json`(changelog-sections) ／ `.pre-commit-config.yaml`(conventional-pre-commit の args) ／ `pr-validation.yml`(semantic-pull-request の types)。ツールごとに設定が独立しており DRY 化できないが、**prek hook（`scripts/check-vocab-sync.sh`、当該ファイルを編集した commit でのみ発火）が 3 箇所の一致を検証**するためドリフトは検知される（CI では回さない＝毎 PR 実行は過剰なため）。
 
 ## 仕組み
 
 ```
-   branch           commit msg       PR title         (squash で main の commit)
-   feat/xxx         feat: ...        feat: ...  ──► PR title がそのまま履歴に
-      │                │                │
-   commit-check     commit-check     semantic-pr     Release Please:
-   pre-push hook    commit-msg hook  required         main の Conventional Commits を
-   (prek, local)    (prek, local)    check            解析 → release PR / CHANGELOG / semver
+   commit msg              PR title         (squash で main の commit)
+   feat: ...               feat: ...  ──► PR title がそのまま履歴に
+      │                       │
+   conventional-pre-commit semantic-pr     Release Please:
+   commit-msg hook         required         main の Conventional Commits を
+   (prek, local)           check            解析 → release PR / CHANGELOG / semver
 ```
 
-- **commit-check**：branch 名は pre-push hook、commit message は commit-msg hook で検証（ともに prek、ローカルのみ）。CI では検証しない（branch 名は squash で main に残らずリリースノートにも影響しないため、CI で必須化するほどの保護対象ではない）。
+- **conventional-pre-commit**：commit message を commit-msg hook で検証する（prek、ローカルのみ）。CI では検証しない（squash で main に残るのは PR title なので、CI では PR title を検証する）。
+- **branch 名は検証しない**：squash で main に残らず、リリースノートにも影響しないため。
 - **Release Please**：分類キーは「コミットメッセージの type prefix」。main へのコミット履歴から Conventional Commits を解析し、release PR の作成・CHANGELOG 生成・semver 判定を自動で行う（ラベル不要）。
 
 ## リリースの流れ
@@ -123,8 +124,7 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 | `.github/workflows/pr-validation.yml` | PR の必須チェック（PR title / Actions・hook の pin 検証 / mise.lock 整合 / pnpm-mise-sync / Docker 検証）。mise で入れたツールを実行する 4 ジョブは `security-audit.yml` に分離。branch 名チェックは廃止済み |
 | `.github/workflows/security-audit.yml` | ツール実行の 4 ジョブ（gha-lint / gitleaks / trivy / pnpm-audit）。信頼済みの mise 設定でツールを入れてツール差し替えを防ぎ、`push: main` でも実行して bump の post-merge 検証を行う |
 | `renovate.json5` | 依存更新（cooldown + digest 固定） |
-| `commit-check.toml` | commit / branch の規則 |
-| `.pre-commit-config.yaml` | prek フック（commit-check + pinact、`rev` も SHA 固定） |
+| `.pre-commit-config.yaml` | prek フック（conventional-pre-commit の commit message 検証と、pinact などの local hook。remote hook の `rev` は SHA 固定） |
 | `mise.toml` / `mise.lock` | CI/ローカル共通の CLI ツール（prek / pinact / ghalint / gitleaks / trivy / pnpm / hadolint）の version・checksum 固定の唯一の SoT。hadolint はローカル hook だけが使い、CI は `hadolint/hadolint-action` で実行する |
 | `.github/CODEOWNERS` | `mise.toml` / `mise.lock` / `.github/workflows/` / `.github/actions/` を maintainer レビュー対象に（branch protection の "Require review from Code Owners" と併用。CI/provisioning と guard を変える PR を maintainer ゲートに通す） |
 | `scripts/check-*.sh` | CI と prek が共有する検査（hook rev / Docker digest / pnpm-mise sync / vocab sync の静的検証） |
@@ -132,4 +132,4 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 
 ## 参考
 
-[Release Please](https://github.com/googleapis/release-please) ／ [release-please-action](https://github.com/googleapis/release-please-action) ／ [commit-check](https://github.com/commit-check/commit-check) ／ [action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) ／ [pinact](https://github.com/suzuki-shunsuke/pinact) ／ [Renovate](https://docs.renovatebot.com/)（[cooldown](https://docs.renovatebot.com/key-concepts/minimum-release-age/)）／ [mise](https://mise.jdx.dev/) ／ [prek](https://github.com/j178/prek) ／ [Conventional Commits](https://www.conventionalcommits.org/) ／ [Conventional Branch](https://conventional-branch.github.io/)
+[Release Please](https://github.com/googleapis/release-please) ／ [release-please-action](https://github.com/googleapis/release-please-action) ／ [conventional-pre-commit](https://github.com/compilerla/conventional-pre-commit) ／ [action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) ／ [pinact](https://github.com/suzuki-shunsuke/pinact) ／ [Renovate](https://docs.renovatebot.com/)（[cooldown](https://docs.renovatebot.com/key-concepts/minimum-release-age/)）／ [mise](https://mise.jdx.dev/) ／ [prek](https://github.com/j178/prek) ／ [Conventional Commits](https://www.conventionalcommits.org/)

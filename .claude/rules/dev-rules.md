@@ -2,8 +2,8 @@
 
 ## Branch 
 
-Conventional Branch 規約に従う。  
-原則Issueに紐づけてブランチを作成する。
+原則Issueに紐づけてブランチを作成する。  
+ブランチ名の形は検査しない（squash merge で main に残らないため）。
 
 ## Commit 
 
@@ -25,10 +25,10 @@ PR title は Squash merge の commit message にそのまま使われる。
 
 ## type 語彙
 
-Conventional Commits/Branch, PR title, Release Please の type 語彙は 以下の 3 箇所で**同期している**。
+Conventional Commits, PR title, Release Please の type 語彙は 以下の 3 箇所で**同期している**。
 
-1. `commit-check.toml`
-  - `allow_commit_types`
+1. `.pre-commit-config.yaml`
+  - conventional-pre-commit の `args`
 2. `release-please-config.json`
   - `changelog-sections[].type`
 3. `.github/workflows/pr-validation.yml`
