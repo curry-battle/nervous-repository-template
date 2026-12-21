@@ -110,6 +110,7 @@ GITHUB_TOKEN で Release Please が作成した GitHub Release は `on: release`
 - Release Please は `feat:` と `fix:`（と breaking change）のみでリリースをトリガーする。`docs:` / `refactor:` 等だけのコミットが続いてもリリースは作られず、次の feat/fix 時に CHANGELOG にまとめて含まれる。
 - `release-please-config.json` の `release-type` はテンプレート利用先のプロジェクト種別に合わせて差し替える（`node` / `python` / `rust` 等）。テンプレート本体は `simple`（`version.txt` と CHANGELOG.md を管理）。
 - `.release-please-manifest.json` は Release Please が release PR で自動更新する。手動編集は初期バージョン設定時のみ。
+- **Actions に PR の作成を許可する（要手動）**：Release Please は `GITHUB_TOKEN` で release PR を作る。リポジトリ（org 配下なら org も）の Settings → Actions → General で "Allow GitHub Actions to create and approve pull requests" を ON にしないと、Release ワークフローが `GitHub Actions is not permitted to create or approve pull requests` で失敗する。この設定は PR の承認も許すが、必須レビューを CODEOWNERS にしていれば `GITHUB_TOKEN` の承認でマージ条件は満たせない。
 - **release PR と branch protection の注意**：GITHUB_TOKEN で作成された release PR は `on: pull_request` ワークフローを発火しない（`on: release` と同じ GitHub の仕様）。required status check を設定している場合、release PR の check が "expected" のまま残りマージ不能になる。対策: (1) release PR の check を exempt にする、(2) GitHub App / PAT トークンで release PR を作成する、(3) release PR を手動 close → reopen して CI を発火させる。
 
 ## ファイル一覧
