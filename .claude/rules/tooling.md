@@ -2,7 +2,7 @@
 
 ## CLI ツールは mise 経由で実行
 
-直接 `pinact` / `ghalint` / `gitleaks` / `trivy` / `pnpm` を呼ばない。**`mise exec -- <tool>` を経由**する。
+直接 `pinact` / `ghalint` / `gitleaks` / `trivy` / `pnpm` / `hadolint` を呼ばない。**`mise exec -- <tool>` を経由**する。
 
 理由: mise が `mise.lock` で固定した version とバイナリ checksum を強制するため（`mise.toml` の `locked = true`）。直接呼ぶと PATH 上の別 version を踏みうる。
 
@@ -13,6 +13,7 @@
 | Secret スキャン | `mise exec -- gitleaks dir .` |
 | FS 監査 | `mise exec -- trivy fs --scanners vuln,misconfig` |
 | npm 依存監査 | `mise exec -- pnpm audit --audit-level high` |
+| Dockerfile lint | `mise exec -- hadolint <Dockerfile>` |
 
 ### 例外: CI の security-audit.yml
 
@@ -22,9 +23,11 @@ workspace で `mise exec` すると PR head の `mise.toml` が読まれ、ツ�
 
 ### 例外: hadolint
 
-hadolint は mise に載せていない。pre-commit の remote hook と mise の 2 経路で同じツールを管理しないため。
+hadolint は CI とローカルで経路が分かれる。
 - CI: `hadolint/hadolint-action`（SHA pin 済み）
-- ローカル: `.pre-commit-config.yaml` の remote hook（rev を SHA pin）
+- ローカル: mise で入れた hadolint を `.pre-commit-config.yaml` の local hook から `mise exec -- hadolint` で呼ぶ
+
+hadolint 公式の remote hook（`id: hadolint`）に戻さないこと。`language: system` で PATH 上の hadolint を呼ぶだけで、バイナリを取得しない。
 
 
 ## lockfile / checksum は生成コマンドで（手書き禁止）

@@ -1,7 +1,7 @@
 # docker-hardening（Docker ベストプラクティス + digest 固定）
 
 - 参照: `examples/docker-node/*`(サンプル)、`docker`ジョブ、`scripts/check-docker-digests.sh`、`.pre-commit-config.yaml`(pin-docker / hadolint)、`renovate.json5`(`docker:pinDigests`)
-- 抜き出すもの: `pr-validation.yml` の `docker` ジョブ + `scripts/check-docker-digests.sh` + `.pre-commit-config.yaml` の pin-docker hook と hadolint の remote hook（`rev` を SHA 固定。ローカルの Dockerfile lint 用） + `renovate.json5` の `docker:pinDigests`。サンプルが要るなら `examples/docker-node/`（Node + pnpm）を。
+- 抜き出すもの: `pr-validation.yml` の `docker` ジョブ + `scripts/check-docker-digests.sh` + `.pre-commit-config.yaml` の pin-docker hook と hadolint hook（ローカルの Dockerfile lint 用） + `mise.toml` の `aqua:hadolint/hadolint` 行 + `renovate.json5` の `docker:pinDigests`。サンプルが要るなら `examples/docker-node/`（Node + pnpm）を。
 - AskUser:
   - **Dockerfile 状況**: 既存 Dockerfile を硬化対象 / Dockerfile なしのため不採用
   - **サンプルごと入れる / チェックだけ入れる**
