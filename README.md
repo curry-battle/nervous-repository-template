@@ -15,7 +15,7 @@
 
 | 目的 | ツール | チェックするタイミング |
 |---|---|---|
-| commit / branch name を Conventional で強制 | [commit-check](https://github.com/commit-check/commit-check) | commit-msg hook<br />pre-push hook |
+| commit message を Conventional で強制 | [conventional-pre-commit](https://github.com/compilerla/conventional-pre-commit) | commit-msg hook |
 | PR title を Conventional で強制 | [action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) | PR（CI） |
 
 #### リリース自動化

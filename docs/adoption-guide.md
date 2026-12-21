@@ -42,7 +42,6 @@
 
 - **type 語彙**（`conventional-commits` / `pr-title` / `release-please` / `vocab-self-test` で共有する唯一の正）
 - **マージ戦略**: このテンプレは **Squash 専用**設計（PR title = `main` コミット = リリースノート 1 行）。非 Squash を選ぶ場合、`pr-title` / `release-please` はそのままでは意図通り機能せず別実装が要る（このテンプレには含まれない）。非 Squash を本当に使うなら、その実装まで設計する覚悟があるか確認する。
-- **branch 語彙**（Conventional Commits 系 `feat/` か Conventional Branch / Git-Flow `feature/` か）
 
 ### Step 4. 適用 → 検証
 
@@ -89,5 +88,5 @@
 - [ ] `mise.lock` / `pnpm-lock.yaml` を**コピーせず生成**した
 - [ ] action の SHA と base image digest を**対象環境で解決**した
 - [ ] `mise-lock-pin` の `mise.toml` に `[settings] lockfile = true` / `locked = true` を付けた／`.github/CODEOWNERS` を追加し default branch の "Require review from Code Owners" を ON にした／`security-audit.yml` と `mise-lock` ジョブで `jdx/mise-action` を checkout より前に置き、step の `env` に `MISE_TRUSTED_CONFIG_PATHS` を書いた／`security-audit.yml` のジョブに trusted config step を入れ `push: main` でも実行した
-- [ ] `prek install` に **`--hook-type pre-commit --hook-type commit-msg --hook-type pre-push`** を含めた（commit-check は commit-msg / pre-push、その他のローカルフックは pre-commit 既定）
+- [ ] `prek install` に **`--hook-type pre-commit --hook-type commit-msg --hook-type pre-push`** を含めた（conventional-pre-commit は commit-msg、`test-check-pnpm-mise-sync` は pre-push、その他のローカルフックは pre-commit 既定）
 - [ ] type 語彙が `conventional-commits` / `pr-title` / `release-please` / `vocab-self-test` の参照箇所で一致（`vocab-self-test` の自己テストで担保）

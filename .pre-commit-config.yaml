@@ -1,7 +1,6 @@
-# prek（pre-commit 互換のフックランナー）で commit-check をローカル実行する設定。
-#   - check-message : commit message を Conventional Commits で検証（commit-msg フック）
-#   - check-branch  : ブランチ名を type/desc 規則で検証（pre-push フック）
-# 詳細ルールは commit-check.toml を参照する。
+# prek（pre-commit 互換のフックランナー）でローカルの検査を実行する設定。
+#   - conventional-pre-commit : commit message を Conventional Commits で検証（commit-msg フック）
+#   - repo: local のフック     : pin / lint / secret / 脆弱性 / 語彙の検査（pre-commit フック。一部は pre-push）
 #
 # 導入:
 #   prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
@@ -12,16 +11,18 @@
 # "# <tag>" だと SHA をバージョンとして解釈できず、更新されない。
 
 repos:
-  - repo: https://github.com/commit-check/commit-check
+  - repo: https://github.com/compilerla/conventional-pre-commit
     # rev も full commit SHA で固定（タグ改ざん耐性のため）。
     # 更新は `prek auto-update --freeze`（pre-commit を使う場合は `autoupdate --freeze`。設定ファイルは共通）。
     # dependabot は pre-commit を未サポートなので自動更新対象外（Renovate なら可）。
-    rev: f02b8450cd051d69929fe4921b71722f82f0e28c  # frozen: v2.8.0
+    rev: 33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8  # frozen: v4.5.0
     hooks:
-      - id: check-message
+      - id: conventional-pre-commit
         stages: [commit-msg]
-      - id: check-branch
-        stages: [pre-push]
+        # type 語彙は release-please-config.json / pr-validation.yml と揃える。
+        # scripts/check-vocab-sync.sh が 1 行の flow 形式で読むので、複数行に崩さない。
+        # --strict を付けないので merge / fixup! のコミットは通る。
+        args: [feat, fix, docs, refactor, perf, test, build, ci, chore, revert]
 
   # ローカル CLI hook は mise の有無で skip 判定し、mise があれば `mise exec --` 経由で実行する。
   # mise 未導入の開発機では skip メッセージのみ出力し、commit はブロックしない（CI が enforce）。
@@ -66,7 +67,7 @@ repos:
         name: check type vocabulary is in sync
         entry: bash scripts/check-vocab-sync.sh
         language: system
-        files: ^(commit-check\.toml|release-please-config\.json|\.github/workflows/pr-validation\.yml)$
+        files: ^(\.pre-commit-config\.yaml|release-please-config\.json|\.github/workflows/pr-validation\.yml|scripts/check-vocab-sync\.sh)$
         pass_filenames: false
 
       # mise.toml の pnpm のバージョンと examples/docker-node/package.json の packageManager が一致するか検証
