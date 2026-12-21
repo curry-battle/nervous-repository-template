@@ -3,7 +3,7 @@
 神経質気味な人のためのリポジトリテンプレート
 
 含まれるもの：
-- Conventional Commits を軸に commit / branch / PR / リリースを規約で統一
+- Conventional Commits を軸に commit / PR / リリースを規約で統一
 - 外部依存 (GitHub Actions / pre-commit hook / mise tools) の SHA と checksum の固定を CI で強制
 - Renovateによるライブラリ更新
 
@@ -27,7 +27,7 @@
 Squash マージを前提にしているため、PR title はそのまま `main` のコミットメッセージになり、
 Release Please がそれを解析して release PR・CHANGELOG・semver を自動管理する。
 この「PR title → `main` コミット → リリース」を一本に通すため、
-commit / branch / PR title / リリース分類のすべてを
+commit / PR title / リリース分類のすべてを
 Conventional Commits の type（`feat` / `fix` …）で統一している。
 
 ### セキュリティ・環境

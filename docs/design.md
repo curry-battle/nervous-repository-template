@@ -4,7 +4,7 @@
 
 ## 思想
 
-1. **語彙を 1 つに統一**：Conventional Commits の type を唯一の正とし、branch / commit / PR title / リリース分類を全部そこに揃える。
+1. **語彙を 1 つに統一**：Conventional Commits の type を唯一の正とし、commit / PR title / リリース分類を全部そこに揃える。branch 名は揃えない（squash で main に残らないため検証しない）。
 2. **機械で縛る**：規約は CI とローカルフック（prek）で強制。違反はマージ前に弾く。
 3. **自動で安全に保つ**：リリースは規約から自動生成。外部 Actions は SHA 固定、依存更新は cooldown 付き。
 

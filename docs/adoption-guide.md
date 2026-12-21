@@ -56,7 +56,7 @@
 | 区分 | モジュール | 説明 | 依存 |
 |---|---|---|---|
 | 基盤 | [foundation](./adoption/foundation.md) | 共通基盤（prek + mise） | なし |
-| 開発フロー | [conventional-commits](./adoption/conventional-commits.md) | commit / branch の Conventional 強制 | `foundation` |
+| 開発フロー | [conventional-commits](./adoption/conventional-commits.md) | commit message の Conventional 強制 | `foundation` |
 | 開発フロー | [pr-title](./adoption/pr-title.md) | PR title の Conventional 強制 | type 語彙 |
 | 開発フロー | [release-please](./adoption/release-please.md) | リリース自動化 | `conventional-commits` / `pr-title`（語彙） |
 | 開発フロー | [vocab-self-test](./adoption/vocab-self-test.md) | type 語彙の自己テスト | `foundation` + `conventional-commits` / `pr-title` / `release-please` |
