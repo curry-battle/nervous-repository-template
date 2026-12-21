@@ -7,7 +7,7 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # Node 25 以降の公式イメージには corepack が同梱されていないため、バージョンを固定して npm からインストールする。
 # corepack は package.json の packageManager に指定した pnpm を、署名を検証してから有効化する。
 # renovate: datasource=npm depName=corepack
-ARG COREPACK_VERSION=0.36.0
+ARG COREPACK_VERSION=0.37.0
 RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable
 WORKDIR /app
 
