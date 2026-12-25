@@ -15,7 +15,7 @@
 "aqua:suzuki-shunsuke/ghalint" = "1.6.0"      # GitHub Actions のセキュリティ linter
 "aqua:gitleaks/gitleaks" = "8.30.1"           # ハードコードされた secret の検出
 "aqua:aquasecurity/trivy" = "0.77.0"          # ファイルシステムの脆弱性 / 誤設定スキャン
-"aqua:pnpm/pnpm" = "11.11.0"                   # npm 依存の監査。examples/docker-node の packageManager と揃える
+"aqua:pnpm/pnpm" = "11.29.1"                   # npm 依存の監査。examples/docker-node の packageManager と揃える
 "aqua:hadolint/hadolint" = "2.14.0"           # Dockerfile の linter（ローカル hook 用。CI は hadolint-action）
 
 [settings]
