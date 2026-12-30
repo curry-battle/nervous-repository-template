@@ -6,15 +6,18 @@
 #   prek install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 # （pre-commit を使う場合も同じ id・stages でそのまま動く）
 #
-# remote hook の rev は full commit SHA にし、行末にタグを "# frozen: <tag>" の形で書く（prek auto-update --freeze が書き出す形と同じ）。
+# remote hook の rev は full commit SHA にし、行末にタグを "# frozen: <tag>" の形で書く（prek update --freeze が書き出す形と同じ）。
 # Renovate の pre-commit manager はこの形のときだけコメントのタグを現在のバージョンとして読み、SHA とタグをそろえて更新する。
 # "# <tag>" だと SHA をバージョンとして解釈できず、更新されない。
+
+# stages を指定していない hook は pre-commit だけで動かす（既定は全ステージなので、commit-msg / pre-push でも実行されてしまう）。
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/compilerla/conventional-pre-commit
     # rev も full commit SHA で固定（タグ改ざん耐性のため）。
-    # 更新は `prek auto-update --freeze`（pre-commit を使う場合は `autoupdate --freeze`。設定ファイルは共通）。
-    # dependabot は pre-commit を未サポートなので自動更新対象外（Renovate なら可）。
+    # 更新は prek update --freeze（pre-commit を使う場合は pre-commit autoupdate --freeze。設定ファイルは共通）。
+    # 自動更新は Renovate の pre-commit manager に任せる（renovate.json5）。
     rev: 33b50eb042bee26eac0ee96ad84aa9c1b4dccdd8  # frozen: v4.5.0
     hooks:
       - id: conventional-pre-commit
@@ -105,6 +108,19 @@ repos:
         name: detect hardcoded secrets (gitleaks)
         entry: bash -c 'command -v mise >/dev/null 2>&1 && exec mise exec -- gitleaks git --pre-commit --redact --staged --verbose || echo "[gitleaks] mise not installed; skipping (CI enforces)"'
         language: system
+        pass_filenames: false
+        always_run: true
+
+      # push するコミットの secret を検出（mise の gitleaks を使用。mise 未導入時は skip）。
+      # --no-verify や rebase などで commit 時の検査を通らなかったコミットが、GitHub に渡るのを防ぐ。
+      # CI は作業ツリーしか見ないので、後のコミットで消した secret を検出できるのは gitleaks-push だけである。
+      # push 時は staged 差分が空なので、prek が渡す範囲（PRE_COMMIT_FROM_REF..PRE_COMMIT_TO_REF）を検査する。
+      # 範囲の指定がなければ全履歴を検査する。
+      - id: gitleaks-push
+        name: detect hardcoded secrets in pushed commits (gitleaks)
+        entry: bash -c 'command -v mise >/dev/null 2>&1 && exec mise exec -- gitleaks git --redact --verbose ${PRE_COMMIT_FROM_REF:+--log-opts="$PRE_COMMIT_FROM_REF..$PRE_COMMIT_TO_REF"} || echo "[gitleaks-push] mise not installed; skipping"'
+        language: system
+        stages: [pre-push]
         pass_filenames: false
         always_run: true
 

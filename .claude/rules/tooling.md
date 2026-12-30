@@ -41,4 +41,6 @@ hadolint 公式の remote hook（`id: hadolint`）に戻さないこと。`langu
 | workflow の SHA | `mise exec -- pinact run`（全 `uses:` を full SHA に書き換え） |
 | Docker base image digest | `docker buildx imagetools inspect <image:tag>` で `@sha256:...` を取得して `FROM` に書く |
 
-`mise lock` は lock 時に GitHub の artifact attestation（provenance）も検証する。Homebrew 版の mise は macOS で sigstore の TUF 取得に失敗することがある（jdx/mise#16409）。その場合は mise 公式のリリースバイナリで実行する。
+`mise lock` は lock 時に GitHub の artifact attestation（provenance）も検証する。  
+macOS の Homebrew 版の mise は、2026.12.2 より前のバージョンではこの検証に失敗するか、警告だけ出して検証をスキップする（jdx/mise#16409）。  
+2026.12.2 以降を使う。

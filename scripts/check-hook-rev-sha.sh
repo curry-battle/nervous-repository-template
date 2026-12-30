@@ -66,7 +66,7 @@ while read -r repo rev tag; do
 done <<<"$pins"
 
 if [ "$mismatch" -ne 0 ]; then
-  echo "regenerate the revs with \"prek auto-update --freeze\" instead of copying SHAs by hand."
+  echo "regenerate the revs with \"prek update --freeze\" instead of copying SHAs by hand."
 fi
 if [ "$bad" -ne 0 ]; then
   exit 1

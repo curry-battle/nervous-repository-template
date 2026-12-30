@@ -4,17 +4,23 @@
 - 抜き出すもの: `release-please-config.json`(設定) + `.release-please-manifest.json`(バージョン記録) + `workflows/release.yml`(Release Please + publish job)。3 点セットで持ち込む。
 - AskUser:
   - **release-type**: `node` / `python` / `rust` / `simple` 等（プロジェクト種別に合わせる）
-  - **changelog-sections**: 全 type を載せるか、feat/fix のみか
+  - **changelog-sections**: 全 type を CHANGELOG に載せるか、feat/fix だけ載せるか
+    - 載せた type については、そのコミットだけでも release PR が作られる。
+    - 載せない type も `changelog-sections` から消さず、`"hidden": true` を付けて残す（消すと `vocab-self-test` の語彙一致検証が失敗する）。
   - **publish job**: npm / PyPI / crates.io 等のパターン、または不要（GitHub Release のみ）
   - **初期バージョン**: `.release-please-manifest.json` に設定する現在バージョン（`0.1.0` 等）
 - 生成: なし
 - 注意（落とし穴）:
   - GITHUB_TOKEN で作成した GitHub Release は `on: release` イベントを発火しない。publish は同一ワークフロー内の後続 job にする。
-  - GITHUB_TOKEN で作成された release PR は `on: pull_request` ワークフローを発火しない。required status check を設定している場合、release PR がマージ不能になる。対策は [design.md](../design.md) の「運用上の注意」を参照。
+  - GITHUB_TOKEN で作成・更新された release PR では、`on: pull_request` ワークフローの run が承認待ちになり、自動では始まらない。
+    - required status check を設定している場合、run を承認して check が通るまで release PR をマージできない。
+    - 対策は [design.md](../design.md) の「運用上の注意」を参照。
   - `.release-please-manifest.json` は Release Please が release PR で自動更新する。CODEOWNERS に入れると release PR のマージに毎回 maintainer 承認が必要になる点に注意。
   - `release-type` の選択はプロジェクトの言語/ビルドシステムに依存する。テンプレートのデフォルトは `simple`（`version.txt` と CHANGELOG.md を管理）。`node` を使うなら `package.json` が必要。
   - `simple` strategy は release PR で `version.txt` をリポ直下に作成・更新する。
-  - Release Please は `feat:` と `fix:` のみでリリースをトリガーする。`docs:` 等だけのコミットが続いてもリリースは作られない。
+  - Release Please は、CHANGELOG に載るコミットが 1 つでもあれば release PR を作る。
+    - テンプレートの `changelog-sections` には全 type を載せているので、`docs:` や `chore:` のコミットだけでも patch の release PR が作られる。
+    - release PR を作成させたくない type は `"hidden": true` にする（CHANGELOG にも載らなくなる）。
   - publish job はテンプレート本体では `if: false &&` で無効化されている。利用先で有効にするには `false &&` を削除し、プロジェクトに合わせた publish step に差し替える。
 - 検証: テスト PR で release PR が作成されること / publish job が `release_created` 条件で正しく制御されること
 - GitHub 手動設定: Squash merge のみ有効化 + "Default to PR title for squash commits" / Settings → Actions → General の "Allow GitHub Actions to create and approve pull requests" を ON（OFF だと release PR を作れず、Release ワークフローが `GitHub Actions is not permitted to create or approve pull requests` で失敗する）
