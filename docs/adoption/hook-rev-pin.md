@@ -1,16 +1,16 @@
 # hook-rev-pin（pre-commit hook rev の SHA 固定）
 
 - 参照: `scripts/check-hook-rev-sha.sh`、`pin-hooks`ジョブ、`.pre-commit-config.yaml`
-- 抜き出すもの: `pr-validation.yml` の `pin-hooks` ジョブ + `scripts/check-hook-rev-sha.sh`。
+- 抜き出すもの: `pr-validation.yml` の `pin-hooks` ジョブ + `scripts/check-hook-rev-sha.sh` + `.pre-commit-config.yaml` の check-hook-rev-sha ローカル hook。
 - AskUser: なし（採用 or 不採用のみ。`renovate` があれば更新は自動）
-- 生成: `.pre-commit-config.yaml` の各 `rev:` を full SHA に固定する。`mise exec -- prek auto-update --freeze` でタグ→SHA に凍結できる（pre-commit を使う場合は `pre-commit autoupdate --freeze`。サブコマンド名が prek=`auto-update` / pre-commit=`autoupdate` で異なる点に注意）。凍結後の行は `rev: <SHA>  # frozen: <tag>` になる。
+- 生成: `.pre-commit-config.yaml` の各 `rev:` を full SHA に固定する。`mise exec -- prek update --freeze` でタグから SHA に変換して固定できる（pre-commit を使う場合は `pre-commit autoupdate --freeze`。prek 0.6.1 に `auto-update` というサブコマンドは存在しない）。固定後の行は `rev: <SHA>  # frozen: <tag>` になる。
   - SHA は必ずこのコマンドで生成する。`git ls-remote` の出力や GitHub API の `git/ref/tags/<tag>` の値を手で写さない。
     - 注釈付きタグではどちらもタグのオブジェクトの SHA を返し、タグの指すコミットの SHA にならない。
     - 例：conventional-pre-commit の v4.4.0 では、タグのオブジェクトが `3db014c16a9d31997ab8c07a4d61fcce936c8f0d`、タグの指すコミットが `91ab4bf57e58b32adf1a122681f6ebe164d081c8` である。
-    - `prek auto-update --freeze` はコミットの SHA を書く。
+    - `prek update --freeze` はコミットの SHA を書き出す。
   - `--repo <url>` だけではプレリリースのタグ（例：`v4.5.0-pre2`）に上がることがある。
     - 版を指定するなら `--repo-include-tag '<url>=<tag>'` を付ける（パターンは glob）。
-    - 例：`mise exec -- prek auto-update --freeze --repo https://github.com/compilerla/conventional-pre-commit --repo-include-tag 'https://github.com/compilerla/conventional-pre-commit=v4.4.0'`
+    - 例：`mise exec -- prek update --freeze --repo https://github.com/compilerla/conventional-pre-commit --repo-include-tag 'https://github.com/compilerla/conventional-pre-commit=v4.4.0'`
 - 注意: 行末コメントは `# frozen: <tag>` の形を保つ。`# <tag>` に書き換えると、Renovate の pre-commit manager が SHA をバージョンとして解釈できず、hook が更新されなくなる。`scripts/check-hook-rev-sha.sh` はこのコメントが無い `rev` も失敗にする。
 - 検査の分担: `scripts/check-hook-rev-sha.sh` は引数なしだと形だけを見て、`--remote` を付けると `rev` がタグの指すコミットと一致するかも確かめる。
   - 形の検査は、`rev` が 40 桁の 16 進数で、`# frozen: <tag>` が付いていることを確かめる。

@@ -42,11 +42,14 @@ pnpm 11 の既定を踏まえつつ、意図を明示しています。
 
 ## このサンプルに効くチェック
 
-リポジトリ共通の CI（`docker` ジョブ）とローカル prek hook で検証されます。
+リポジトリ共通の CI とローカル prek hook で検証されます。
 
-- `hadolint`：Dockerfile lint
-- `pin-docker`：全 `FROM` が `@sha256:` で digest 固定か
-- `docker compose config`：compose 構文
+- `hadolint`：Dockerfile lint（CI の `docker` ジョブ、prek hook）
+- `pin-docker`：全 `FROM` が `@sha256:` で digest 固定されているか（CI の `docker` ジョブ、prek hook）
+- `docker compose config`：compose 構文（CI の `docker` ジョブ）
+- `check-pnpm-mise-sync`：`packageManager` と `mise.toml` の pnpm のバージョンが一致しているか（CI の `pnpm-mise-sync` ジョブ、prek hook）
+- `pnpm audit`：npm 依存の既知の脆弱性（CI の `pnpm-audit` ジョブ）
+- `trivy`：依存の脆弱性と設定ファイルの誤設定（CI の `trivy` ジョブ、prek hook）
 - Renovate（`docker:pinDigests` / npm manager / `customManagers:dockerfileVersions`）：ベースイメージの digest、`pnpm-lock.yaml` / `packageManager`、Dockerfile の `COREPACK_VERSION` を更新
 
 詳細は [../../docs/design.md](../../docs/design.md) を参照。

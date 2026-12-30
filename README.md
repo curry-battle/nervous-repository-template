@@ -37,11 +37,11 @@ Conventional Commits の type（`feat` / `fix` …）で統一している。
 | 目的 | ツール | チェックするタイミング |
 |---|---|---|
 | Actions を SHA 固定 | [pinact](https://github.com/suzuki-shunsuke/pinact) | pre-commit hook<br />PR（CI） |
-| workflow のセキュリティ lint | [ghalint](https://github.com/suzuki-shunsuke/ghalint) | pre-commit hook<br />PR（CI） |
+| workflow のセキュリティ lint | [ghalint](https://github.com/suzuki-shunsuke/ghalint) | pre-commit hook<br />PR と main への push（CI） |
 | 依存更新（Actions / hook / mise / Docker / npm） | [Renovate](https://docs.renovatebot.com/) | 定期（Renovate スケジュール） |
-| npm 依存の脆弱性監査（install せず lockfile + advisory API） | [pnpm audit](https://pnpm.io/cli/audit) | PR（CI） |
-| secret の検出 | [gitleaks](https://github.com/gitleaks/gitleaks) | pre-commit hook<br />PR（CI） |
-| ファイルシステムの脆弱性 / 誤設定スキャン | [trivy](https://github.com/aquasecurity/trivy) | pre-commit hook<br />PR（CI） |
+| npm 依存の脆弱性監査（install せず lockfile + advisory API） | [pnpm audit](https://pnpm.io/cli/audit) | PR と main への push（CI） |
+| secret の検出 | [gitleaks](https://github.com/gitleaks/gitleaks) | pre-commit hook<br />pre-push hook<br />PR と main への push（CI） |
+| ファイルシステムの脆弱性 / 誤設定スキャン | [trivy](https://github.com/aquasecurity/trivy) | pre-commit hook<br />PR と main への push（CI） |
 
 #### Docker
 
@@ -84,7 +84,7 @@ mise exec -- prek install --hook-type pre-commit --hook-type commit-msg --hook-t
     - `Scan for secrets (gitleaks)`
     - `Scan filesystem (trivy)`
     - `Audit npm deps (pnpm audit)`
-- `mise.toml` / `mise.lock` を maintainer レビュー必須にするため `CODEOWNERS` を有効化（"Require review from Code Owners" を ON）
+- mise 設定、CI workflow、検査スクリプト、各種設定を変更するときに maintainer のレビューを必須にするため `CODEOWNERS` を有効化（"Require review from Code Owners" を ON。対象は `.github/CODEOWNERS` を参照）
 
 ## このリポジトリの要素を自分のリポジトリに取り入れる
 
